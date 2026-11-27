@@ -32,7 +32,7 @@ function relatedPages(current){
  return '<section class="shell related-pages" aria-label="Continue exploring Axiom"><div class="related-heading"><span class="eyebrow">KEEP EXPLORING</span><h2>Discover more with Axiom.</h2></div><div class="related-grid">'+cards+'</div></section>';
 }
 module.exports=function buildMarketingPages(directory){
- const home=fs.readFileSync('web/index.html','utf8'),start=home.slice(0,home.indexOf('<main id="main">')),end=home.slice(home.lastIndexOf('</main>')+7);
+ const home=fs.readFileSync('web/index.html','utf8'),shell=fs.readFileSync('scripts/templates/marketing-shell.html','utf8'),start=shell.slice(0,shell.indexOf('<main id="main">')),end=shell.slice(shell.lastIndexOf('</main>')+7);
  for(const page of pages){const file=page.path?page.path+'.html':'index.html',template=page.path?fs.readFileSync('scripts/templates/'+page.template+'.html','utf8'):null,related=page.path?relatedPages(page.path):'',html=page.path?start+template.replace('</main>',related+'</main>')+end:home;fs.mkdirSync(path.dirname(path.join(directory,file)),{recursive:true});fs.writeFileSync(path.join(directory,file),metadata(html,page));}
  const studio=fs.readFileSync('web/studio.html','utf8').replace(/<script>if\(!window.desktopShell[\s\S]*?<\/script>/,'').replace('<head>','<head><script src="demo-bootstrap.js"></script>').replace('</head>','<link rel="stylesheet" href="demo-workspace.css"></head>').replace('<title>Axiom Pro Workspace</title>','<title>Axiom Pro - Sample workspace</title>');fs.writeFileSync(path.join(directory,'demo-studio.html'),studio);
  fs.writeFileSync(path.join(directory,'demo-output.html'),fs.readFileSync('web/output.html','utf8').replace('<head>','<head><script src="demo-bootstrap.js"></script>'));

@@ -7,6 +7,7 @@ const desktopPages=new Set(['studio.html','tech-media.html','output.html']);
 const webOnly=new Set(['demo-bootstrap.js','demo-workspace.css','bible-slide-preview.png','local-assistant-client.js','vendor/local-assistant.js','studio-preview.png','leader-preview.png','members-preview.png']);
 function includeDesktopAsset(relative){
   const name=relative.replaceAll('\\','/');
+  if(name==='room-assets'||name.startsWith('room-assets/')||name.startsWith('room-marketing')||name==='room-mobile.css'||name==='room-workspace.css')return false;
   if(name==='vendor/onnx'||name.startsWith('vendor/onnx/'))return false;
   if(webOnly.has(name))return false;
   if(!name.includes('/')&&name.endsWith('.html'))return desktopPages.has(name);

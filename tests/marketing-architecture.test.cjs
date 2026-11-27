@@ -26,15 +26,16 @@ test('each audience has a distinct route, metadata, runbook, and product CTA',()
 });
 test('home audience cards and footer lead to their own solutions instead of generic demo',()=>{
  const d=doc('');for(const slug of Object.keys(cases)){
-  assert.ok(d.querySelector('.story-audience-card[href="/'+slug+'"]'),slug);
-  assert.ok(d.querySelector('.footer a[href="/'+slug+'"]'),slug);
+  assert.ok(d.querySelector('.audience-tab[data-audience="'+({'business-presentations':'business','education-presentations':'education','event-presentation-software':'events'}[slug])+'"]'),slug);
+  assert.ok(d.querySelector('.site-footer a[href="/'+slug+'"]'),slug);
  }
- assert.ok(d.querySelector('.story-audience-card[href="/church-presentation-software"]'));
+ assert.ok(d.querySelector('.audience-tab[data-audience="church"]'));assert.ok(d.querySelector('#audience-link[href="/church-presentation-software"]'));
 });
-test('all public marketing pages have four top-level navigation choices, accessible submenus, and links to real pages',()=>{
+test('public navigation retains accessible resources and real audience routes',()=>{
  for(const page of pages){
   const d=doc(page.path),nav=d.querySelector('#main-nav');
   assert.ok(nav,page.path);
+  if(!page.path){assert.equal(nav.querySelectorAll(':scope>a').length,2);assert.ok(nav.querySelector('details.resources>summary'));assert.ok(nav.querySelector('a[href="/getting-started"]'));assert.ok(d.querySelector('a[href="/app"]'));continue;}
   assert.equal(nav.querySelectorAll(':scope>.nav-group').length,3,page.path);
   assert.equal(nav.querySelectorAll(':scope>.nav-direct').length,1);
   assert.equal(nav.querySelectorAll('.nav-trigger[aria-expanded="false"]').length,3);

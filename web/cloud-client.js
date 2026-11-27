@@ -9,6 +9,14 @@ function dialog(){
  if(modal)return modal;
  modal=document.createElement('dialog');modal.id='account-dialog';modal.setAttribute('aria-labelledby','account-title');
  modal.innerHTML=`<div class="tour-header"><span class="eyebrow">YOUR CHURCH WORKSPACE</span><button type="button" class="icon-btn" id="account-close" aria-label="Close account dialog">×</button></div><h2 id="account-title"></h2><p id="account-description"></p><form id="account-form"><label id="account-mode-label">Get started<select id="account-signup-mode"><option value="create">Register my church · Pastor / Program team</option><option value="join">Join my church with a code</option></select></label><label id="account-church-label">Church name<input id="account-church" autocomplete="organization" maxlength="120"></label><label id="account-code-label" hidden>Church invitation code<input id="account-code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="100"><small>Your church assigns your experience through this code.</small></label><label id="account-name-label">Your name<input id="account-name" autocomplete="name" maxlength="100"></label><label>Username<input id="account-username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="(?:[a-zA-Z0-9_.]|-){3,30}" required></label><label>Password<input id="account-password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label><p id="account-password-help">Use at least 12 characters. Save your password in a password manager: email recovery is not available.</p><button id="account-submit" class="button dark" type="submit">Continue</button><p id="account-error" role="status"></p></form><button id="account-toggle" class="subtle-button"></button>`;
+ // Keep the real account form and handlers inside the reference-inspired shell.
+ if(document.body.classList.contains('workspace-body')){
+  const content=document.createElement('section');content.className='room-auth-content';
+  content.append(...Array.from(modal.children));
+  const visual=document.createElement('aside');visual.className='room-auth-visual';
+  visual.innerHTML='<a class="room-auth-brand" href="/"><img src="room-assets/brand.svg" alt="" width="30" height="30">axiom.</a><div><p>FOR THE PEOPLE BEHIND THE MOMENT</p><h2>Your people.<br>Your purpose.<br>Your place.</h2><p>One thoughtful workspace for your services,<br>your team, and everything you bring together.</p></div><small>Connected church workspace · Made with purpose.</small>';
+  modal.append(visual,content);
+ }
  document.body.append(modal);
  const params=new URLSearchParams(location.search),code=params.get('join')||params.get('invite');
  modal.querySelector('#account-signup-mode').value=code||params.get('mode')==='join'||!!window.desktopShell||['pro','u'].includes(params.get('experience'))||['pro','u'].includes(AxiomWorkspaces.fromPath(location.pathname)?.audience)?'join':'create';
@@ -39,15 +47,15 @@ function dialog(){
 }
 function drawAccount(){
  const d=dialog(),joining=d.querySelector('#account-signup-mode').value==='join',workspace=invitation?AxiomWorkspaces.get(invitation.audience):AxiomWorkspaces.fromPath(location.pathname),locked=new URLSearchParams(location.search).has('join')||!!window.desktopShell||!!AxiomWorkspaces.fromPath(location.pathname);
- d.querySelector('#account-title').textContent=signup?(joining?(invitation?'Join '+invitation.churchName:workspace?'Join the '+workspace.name:'Join your church.'):'Register your church.'):(workspace?'Sign in to the '+workspace.name:'Welcome back.');
- d.querySelector('#account-description').textContent=signup?(joining?'Create your account with the code from your church team. Your church and experience are assigned automatically.':'For Pastors and Program teams. Church Workspace is US$9.99 per church/month. Create your account, then securely subscribe with Stripe. Joining your team needs no personal subscription.'):'Sign in to your church workspace.';
+ d.querySelector('#account-title').textContent=signup?(joining?(invitation?'Join '+invitation.churchName:workspace?'Join the '+workspace.name:'Join your church.'):'Register your church.'):(workspace?'Sign in to the '+workspace.name:'Pick up where you left off.');
+ d.querySelector('#account-description').textContent=signup?(joining?'Create your account with the code from your church team. Your church and experience are assigned automatically.':'For Pastors and Program teams. Church Workspace is US$9.99 per church/month. Create your account, then securely subscribe with Stripe. Joining your team needs no personal subscription.'):'Your people, plans, and next great moment. It’s all here, ready for you.';
  d.querySelector('#account-name-label').hidden=!signup;d.querySelector('#account-mode-label').hidden=!!serviceToken||!signup||locked;
  if(invitation)d.querySelector('#account-description').textContent=invitation.workspaceName+' · '+invitation.churchName+'. '+invitation.description;
  d.querySelector('#account-church-label').hidden=!signup||joining;d.querySelector('#account-church').required=signup&&!joining;
  d.querySelector('#account-code-label').hidden=!!serviceToken||!signup||!joining;d.querySelector('#account-code').required=!serviceToken&&signup&&joining;if(serviceToken){d.querySelector('#account-title').textContent=signup?'Join your church on AxiomU':'Welcome back';d.querySelector('#account-description').textContent='An optional congregation account to keep your private service notes. Following along stays free, with no account needed.';}
  d.querySelector('#account-name').required=signup;
  d.querySelector('#account-password').autocomplete=signup?'new-password':'current-password';
- d.querySelector('#account-submit').textContent=signup?(joining?'Create account & join church →':'Create church & account →'):'Sign in →';
+ d.querySelector('#account-submit').textContent=signup?(joining?'Create account & join church':'Create church & account'):'Log in to your workspace';
  d.querySelector('#account-toggle').textContent=signup?'Already have an account? Sign in':'New to Axiom? Register or join your church';
  d.querySelector('#account-error').textContent='';
 }
