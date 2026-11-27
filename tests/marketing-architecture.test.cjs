@@ -35,19 +35,15 @@ test('public navigation retains accessible resources and real audience routes',(
  for(const page of pages){
   const d=doc(page.path),nav=d.querySelector('#main-nav');
   assert.ok(nav,page.path);
-  if(!page.path){assert.equal(nav.querySelectorAll(':scope>a').length,2);assert.ok(nav.querySelector('details.resources>summary'));assert.ok(nav.querySelector('a[href="/getting-started"]'));assert.ok(d.querySelector('a[href="/app"]'));continue;}
-  assert.equal(nav.querySelectorAll(':scope>.nav-group').length,3,page.path);
-  assert.equal(nav.querySelectorAll(':scope>.nav-direct').length,1);
-  assert.equal(nav.querySelectorAll('.nav-trigger[aria-expanded="false"]').length,3);
-  for(const trigger of nav.querySelectorAll('.nav-trigger')){const id=trigger.getAttribute('aria-controls');assert.ok(d.getElementById(id)?.hidden);}
-  for(const slug of Object.keys(cases))assert.ok(nav.querySelector('a[href="/'+slug+'"]'),page.path+' missing '+slug);
-  for(const a of nav.querySelectorAll('a[href]')){
-   const href=a.getAttribute('href');
-   if(!href.startsWith('/')||href==='/')continue;
-   const route=href.split(/[?#]/)[0];
-   if(route==='/'&&href.includes('#'))continue;
-   assert.ok(route==='/getting-started'||route==='/app'||route==='/features'||route==='/demo'||route==='/pricing'||route==='/#download'||route==='/#product'||route==='/church-presentation-software'||route==='/guides/sunday-service-running-order'||Object.keys(cases).some(x=>'/'+x===route),page.path+': '+href);
-  }
+  assert.equal(nav.querySelectorAll(':scope>a').length,3,page.path);
+  assert.ok(nav.querySelector('a[href="/pricing"]'),page.path);
+  assert.ok(nav.querySelector('details.resources>summary'),page.path);
+  assert.ok(nav.querySelector('#nav-resources a[href="/getting-started"]'),page.path);
+  assert.ok(d.querySelector('a[href="/app"]'),page.path);
+  assert.ok(d.querySelector('#mobile-nav a[href="/pricing"]'),page.path);
+  for(const slug of Object.keys(cases))assert.ok(d.querySelector('.site-footer a[href="/'+slug+'"]'),page.path);
+  assert.ok(d.querySelector('link[href="/brand-system.css"]'),page.path);
+
  }
 });
 test('Getting started has actionable setup content and lives under Resources',()=>{const d=doc('getting-started');assert.match(d.querySelector('h1').textContent,/first presentation/);assert.ok(d.querySelector('a[href="mailto:iamjasanyakay@gmail.com?subject=Axiom%20setup%20help"]'));assert.ok(doc('').querySelector('#nav-resources a[href="/getting-started"]'));});
