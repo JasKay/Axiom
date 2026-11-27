@@ -1,0 +1,14 @@
+(()=>{'use strict';
+const menus=[...document.querySelectorAll('details.nav-menu')];
+menus.forEach(menu=>menu.addEventListener('toggle',()=>{if(menu.open)menus.forEach(other=>{if(other!==menu)other.open=false;});}));
+document.addEventListener('click',event=>{menus.forEach(menu=>{if(!menu.contains(event.target))menu.open=false;});});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')menus.forEach(menu=>menu.open=false);});
+const data=document.querySelector('#scene-data');
+if(data){const scenes=JSON.parse(data.textContent),tabs=[...document.querySelectorAll('[data-scene]')],panel=document.querySelector('#scene-panel');
+function choose(i){tabs.forEach((tab,n)=>{tab.setAttribute('aria-selected',String(n===i));tab.tabIndex=n===i?0:-1;});panel.setAttribute('aria-labelledby','scene-'+i);document.querySelector('.scene-title').innerHTML=scenes[i].title;document.querySelector('.scene-overline').textContent=scenes[i].overline;document.querySelector('.scene-mini span').innerHTML=scenes[(i+1)%scenes.length].title;if(!matchMedia('(prefers-reduced-motion: reduce)').matches)panel.animate([{opacity:.4,transform:'scale(.985)'},{opacity:1,transform:'scale(1)'}],{duration:360,easing:'ease-out'});}
+tabs.forEach((tab,i)=>{tab.addEventListener('click',()=>choose(i));tab.addEventListener('keydown',e=>{let n=i;if(e.key==='ArrowRight')n=(i+1)%tabs.length;else if(e.key==='ArrowLeft')n=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=tabs.length-1;else return;e.preventDefault();choose(n);tabs[n].focus();});});}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if('IntersectionObserver' in window&&!reduced){const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}});},{threshold:.12});document.querySelectorAll('.visual-stage,.audience-proof,.visual-final').forEach(el=>{el.classList.add('will-reveal');observer.observe(el);});}
+// Warm only intentional public-page navigation. Auth, downloads and the editor remain untouched.
+const warmed=new Set();document.addEventListener('pointerover',event=>{const a=event.target.closest('a[href]');if(!a)return;const u=new URL(a.href);if(u.origin!==location.origin||u.pathname===location.pathname||!/^(\/(features|pricing|getting-started|business-presentations|education-presentations|event-presentation-software|church-presentation-software|church-service-planning|church-member-notes)|\/guides\/sunday-service-running-order)$/.test(u.pathname)||warmed.has(u.pathname)||navigator.connection?.saveData)return;warmed.add(u.pathname);const link=document.createElement('link');link.rel='prefetch';link.href=u.pathname;document.head.append(link);},{passive:true});
+})();
