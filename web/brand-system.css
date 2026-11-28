@@ -172,3 +172,34 @@ body :is(p,a,button,summary,li,small,label){font-family:var(--font-body)}
 .brand-subpage .related-card:focus-visible{outline:2px solid #c2a0ed;outline-offset:4px}
 @media(max-width:700px){.customer-strip{padding:14px 0 18px}.customer-group{min-width:540px;gap:50px;padding-right:50px}.customer-logo{min-width:130px}.customer-logo img{width:28px;height:28px}.customer-logo img[src$='oasis.svg']{width:70px;height:26px}}
 @media(prefers-reduced-motion:reduce){.customer-group{min-width:0;gap:26px;padding:0 20px;flex-wrap:wrap}.customer-group[aria-hidden=true]{display:none}.customer-logo{min-width:80px}.marquee-toggle{display:none}}
+
+/* Finish the dark surfaces shared by demos, planning pages and reading guides. */
+body.brand-subpage{--paper:#0b0b0d;--surface:#151119;--soft:#1c1624;--action:#8b5dcc;color-scheme:dark}
+.brand-subpage .demo-intro{background:radial-gradient(ellipse at 85% 12%,#6c359526,transparent 62%),#0b0b0d;border-bottom:1px solid var(--room-line);padding-inline:30px;border-radius:0 0 14px 14px}
+.brand-subpage .demo-intro h1{color:var(--room-ink)}
+.brand-subpage .demo-intro .eyebrow{color:#c7a1ee}
+.brand-subpage .demo-intro>div>p{color:var(--room-muted);font-size:17px;line-height:1.8}
+.brand-subpage .mobile-demo-note{color:#bfa7d3!important}
+.brand-subpage :is(.demo-guidance article,.seo-reading,.seo-table,.audience-links a){background:#151119;border:1px solid #3e314a;color:var(--room-ink);box-shadow:none}
+.brand-subpage .demo-guidance h2{color:#eee5f7}
+.brand-subpage .demo-guidance p{color:#bdb1c9;font-size:16px;line-height:1.75}
+.brand-subpage .demo-frame-shell{background:#17181e;border-color:#44354f;box-shadow:0 24px 60px #0004}
+.brand-subpage .demo-frame-top{background:#1c1624;color:#c8bbd5;border-bottom:1px solid #40304d;font-size:13px}
+.brand-subpage .demo-frame-top a{color:#d6b4ff}
+.brand-subpage .seo-table table{font-size:14px}
+.brand-subpage .seo-table caption{background:#151119;color:#bdb1c9;font-size:14px;border-bottom:1px solid #3e314a}
+.brand-subpage .seo-table th{background:#24192e;color:#f3eafa;border-color:#493455}
+.brand-subpage .seo-table td{color:#c5b8d1;border-color:#35293f;font-size:14px}
+.brand-subpage .seo-table tbody tr:nth-child(even){background:#1a1420}
+.brand-subpage .seo-table tbody tr:last-child td{border-bottom:0}
+.brand-subpage .seo-reading h3,.brand-subpage .audience-links strong{color:#f1e8fa}
+.brand-subpage .audience-links span{color:#bdb1c9;font-size:15px}
+.brand-subpage .audience-links a:hover{background:#211729;border-color:#a783cb}
+.brand-subpage :is(.seo-guide,.seo-reading,.guide-row p,.solution-guide-faq) a:not(.button):not(.solution-btn){color:#d0a9fa;text-underline-offset:4px}
+.brand-subpage .feature-card:hover{background:#201728;border-color:#87649f}
+.brand-subpage .solution-btn-secondary:hover,.brand-subpage .solution-btn-light:hover{background:#261a32;color:#f0dfff;border-color:#b18adf}
+.brand-subpage .solution-guide-steps .solution-inline-link{color:#d0a9fa}
+.brand-subpage .seo-table:focus-visible,.brand-subpage .audience-links a:focus-visible{outline:2px solid #c39aec;outline-offset:4px}
+@media(max-width:700px){.brand-subpage .demo-intro{padding-inline:20px}.brand-subpage .demo-intro>div>p{font-size:16px}.brand-subpage .demo-frame-top{font-size:12px;flex-wrap:wrap}}
+.brand-subpage .seo-guide{max-width:1040px}
+.brand-subpage .seo-guide>section+section{margin-top:28px;padding-top:28px;border-top:1px solid #2e2537}
