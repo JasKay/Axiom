@@ -28,7 +28,7 @@ const relatedByPage={
 };
 function relatedPages(current){
  const currentHref='/'+current;
- const links=relatedByPage[current]||relatedGroups.filter(p=>p.href!==currentHref).slice(0,4).map(p=>p.href);const cards=links.map(href=>relatedGroups.find(p=>p.href===href)).filter(Boolean).map(p=>'<a href="'+p.href+'" class="related-card"><strong>'+p.title+'</strong><span>'+p.description+'</span><b aria-hidden="true">↗</b></a>').join('');
+ const links=relatedByPage[current]||relatedGroups.filter(p=>p.href!==currentHref).slice(0,4).map(p=>p.href);const cards=links.map(href=>relatedGroups.find(p=>p.href===href)).filter(Boolean).map(p=>'<a href="'+p.href+'" class="related-card"><strong>'+p.title+'</strong><span>'+p.description+'</span></a>').join('');
  return '<section class="shell related-pages" aria-label="Continue exploring Axiom"><div class="related-heading"><span class="eyebrow">KEEP EXPLORING</span><h2>Discover more with Axiom.</h2></div><div class="related-grid">'+cards+'</div></section>';
 }
 module.exports=function buildMarketingPages(directory){

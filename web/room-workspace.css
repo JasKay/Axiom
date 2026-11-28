@@ -64,3 +64,31 @@ body.workspace-body.axiom-workspace #account-error{font-size:14px;color:#f5a5b5}
 @media(min-width:1000px){body.workspace-body.axiom-workspace .workspace-main{padding:40px 44px}body.workspace-body.axiom-workspace .leader-service-browser{background:transparent}}
 @media(max-width:760px){body.workspace-body.axiom-workspace #account-dialog[open]{grid-template-columns:1fr}.room-auth-visual{display:none}.room-auth-content{width:calc(100% - 48px);margin:28px auto}.room-auth-content:before{content:'axiom.';display:block;font-family:Room Display,system-ui,sans-serif;font-size:30px;margin-bottom:48px}body.workspace-body.axiom-workspace #account-title{font-size:30px}body.workspace-body.axiom-workspace .leader-service-card{padding:16px}.room-auth-content .tour-header{gap:12px}}
 @media(prefers-reduced-motion:reduce){body.workspace-body.axiom-workspace *,body.workspace-body.axiom-workspace *::before{animation:none!important;transition:none!important}}
+
+/* A centred welcome, with the working account form kept intact. */
+body.workspace-body.axiom-workspace .access-gate{align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 30%,#68409a33,transparent 65%),#09090d}
+body.workspace-body.axiom-workspace .access-gate .wordmark{color:#f2ebfb;margin-bottom:24px}
+body.workspace-body.axiom-workspace #account-dialog[open]{display:flex;padding:clamp(16px,3vw,48px);background:radial-gradient(ellipse at 50% 35%,#7242a52e,transparent 64%),#09090d}
+.room-auth-shell{display:grid;grid-template-columns:43% 57%;width:min(1040px,100%);margin:auto;min-height:640px;background:#121015;border:1px solid #3a2b49;border-radius:22px;overflow:hidden;box-shadow:0 32px 120px #0008}
+.room-auth-visual{min-height:0;padding:48px 34px 30px;justify-content:flex-end;background:linear-gradient(180deg,#0d08151a 0%,#160d26aa 35%,#130e1bf5 76%),url('room-assets/gathering.jpg') 52% center/cover}
+.room-auth-visual .room-auth-story{margin:180px 0 38px}
+body.workspace-body.axiom-workspace #account-dialog .room-auth-visual h2{font-size:clamp(32px,3vw,44px);line-height:1.18;letter-spacing:-.055em;margin:20px 0}
+.room-auth-visual p{font-size:15px;line-height:1.75;color:#d9cfe2;margin:0}
+.room-auth-visual>div>p:first-child{font-size:11px;line-height:1.7;color:#d2b5ed;letter-spacing:.12em}
+.room-auth-visual small{font-size:12px;color:#b8a5c8;line-height:1.6}
+.room-auth-content{align-self:center;width:100%;max-width:520px;margin:0 auto;padding:44px 48px;background:none;color:#f2edf7}
+.room-auth-brand{display:flex;justify-content:center;gap:10px;width:fit-content;margin:0 auto 28px;font-size:30px;color:#f3edf9;letter-spacing:-.06em;text-decoration:none}
+.room-auth-brand img{display:block;border-radius:8px}
+body.workspace-body.axiom-workspace #account-dialog .tour-header{margin-bottom:18px;gap:12px}
+body.workspace-body.axiom-workspace #account-dialog .tour-header .eyebrow{font-size:11px;letter-spacing:.12em;color:#bba3d3}
+body.workspace-body.axiom-workspace #account-dialog #account-close{color:#c3b5d1;border-radius:6px}
+body.workspace-body.axiom-workspace #account-title{font-size:30px;text-align:center;letter-spacing:-.05em;color:#f2edf7}
+body.workspace-body.axiom-workspace #account-description{font-size:15px;line-height:1.7;text-align:center;color:#b8adbf;margin-bottom:28px}
+body.workspace-body.axiom-workspace #account-dialog label{font-size:14px;color:#e2d8ec;margin-bottom:16px}
+body.workspace-body.axiom-workspace #account-dialog :is(input,select){min-height:48px;border-radius:8px;background:#0d0b10;color:#f2edf7;border:1px solid #4a3d56}
+body.workspace-body.axiom-workspace #account-dialog :is(input,select):focus-visible{outline:2px solid #ba91eb;outline-offset:3px}
+body.workspace-body.axiom-workspace #account-dialog #account-password-help{font-size:12px;line-height:1.7;color:#ac9fb9;margin:0 0 22px}
+body.workspace-body.axiom-workspace #account-dialog #account-submit{font-size:15px;min-height:48px;border-radius:8px}
+body.workspace-body.axiom-workspace #account-dialog #account-toggle{color:#c9a6f1;font-size:14px;line-height:1.6;margin-top:20px}
+body.workspace-body.axiom-workspace #account-dialog #account-error:empty{display:none}
+@media(max-width:760px){body.workspace-body.axiom-workspace #account-dialog[open]{padding:16px}.room-auth-shell{grid-template-columns:1fr;min-height:0;max-width:480px;border-radius:16px}.room-auth-visual{display:none}.room-auth-content{width:100%;padding:30px 24px}.room-auth-content:before{display:none}.room-auth-brand{margin-bottom:24px}body.workspace-body.axiom-workspace #account-title{font-size:28px}}

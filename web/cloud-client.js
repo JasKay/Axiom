@@ -14,8 +14,9 @@ function dialog(){
   const content=document.createElement('section');content.className='room-auth-content';
   content.append(...Array.from(modal.children));
   const visual=document.createElement('aside');visual.className='room-auth-visual';
-  visual.innerHTML='<a class="room-auth-brand" href="/"><img src="room-assets/brand.svg" alt="" width="30" height="30">axiom.</a><div><p>FOR THE PEOPLE BEHIND THE MOMENT</p><h2>Your people.<br>Your purpose.<br>Your place.</h2><p>One thoughtful workspace for your services,<br>your team, and everything you bring together.</p></div><small>Connected church workspace · Made with purpose.</small>';
-  modal.append(visual,content);
+  visual.innerHTML='<div class="room-auth-story"><p>FOR THE PEOPLE BEHIND THE MOMENT</p><h2>Bring your people.<br>Make the moment.</h2><p>Plans, shared files and conversations.<br>One place to bring your church team together.</p></div><small>Your team. Your purpose. Your workspace.</small>';
+  const brand=document.createElement('a');brand.className='room-auth-brand';brand.href='/';brand.setAttribute('aria-label','Axiom home');brand.innerHTML='<img src="room-assets/brand.svg" alt="" width="36" height="36"><span>axiom.</span>';content.prepend(brand);
+  const shell=document.createElement('div');shell.className='room-auth-shell';shell.append(visual,content);modal.append(shell);
  }
  document.body.append(modal);
  const params=new URLSearchParams(location.search),code=params.get('join')||params.get('invite');

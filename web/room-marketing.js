@@ -103,4 +103,4 @@ if (typeof window.matchMedia === 'function') {
 fetch('/downloads.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Downloads unavailable');return r.json();}).then(release=>{document.querySelectorAll('.version-badge').forEach(n=>n.textContent='v'+release.version);document.querySelectorAll('.download-option').forEach((a,i)=>{if(release.files[i])a.href=release.files[i].url;});}).catch(()=>{});
 
 const marquee=document.querySelector('.customer-strip');
-marquee?.querySelector('.marquee-toggle').addEventListener('click',event=>{const paused=marquee.classList.toggle('is-paused');event.currentTarget.setAttribute('aria-pressed',String(paused));event.currentTarget.textContent=paused?'Play logos':'Pause logos';});
+marquee?.querySelector('.marquee-toggle')?.addEventListener('click',event=>{const paused=marquee.classList.toggle('is-paused');event.currentTarget.setAttribute('aria-pressed',String(paused));event.currentTarget.setAttribute('aria-label',paused?'Resume logo animation':'Pause logo animation');});

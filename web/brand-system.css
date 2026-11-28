@@ -154,3 +154,21 @@ body :is(p,a,button,summary,li,small,label){font-family:var(--font-body)}
 @media(max-width:900px){.scene-layout{grid-template-columns:minmax(0,1fr) 180px}.scene-canvas{min-height:370px}.audience-proof{gap:35px}.scene-toolbar .scene-example{display:none}}
 @media(max-width:700px){.mobile-nav .nav-menu{border-bottom:1px solid #302637}.mobile-nav .nav-menu summary{min-height:48px;font-size:16px;justify-content:space-between}.mobile-nav .nav-menu summary:after{content:'+';font-size:20px;color:#bb99d9}.mobile-nav .nav-menu[open] summary:after{content:'−'}.mobile-nav .nav-menu>div{padding:4px 0 12px 16px}.mobile-nav .nav-menu a{font-size:14px;color:#b5a7c1}.hero h1{font-size:clamp(44px,10.4vw,68px)}.customer-group{min-width:650px;gap:70px;padding-right:70px}.customer-logo{min-width:130px}.customer-logo img{width:38px;height:38px}.customer-logo img[src$='oasis.svg']{width:84px;height:32px}.visual-audience .visual-hero{padding-block:58px 42px}.brand-subpage .visual-hero h1{font-size:clamp(40px,10vw,64px);letter-spacing:-.065em}.brand-subpage .visual-hero>p{font-size:17px}.scene-layout{grid-template-columns:1fr}.scene-monitor{display:none}.scene-toolbar{height:45px;padding:0 16px}.scene-canvas{min-height:300px}.brand-subpage .scene-title{font-size:clamp(38px,9vw,60px);margin:30px}.scene-overline{font-size:9px;top:28px}.scene-signature{font-size:8px;bottom:24px}.scene-controls{padding:12px;gap:4px}.scene-controls button{font-size:13px;padding:10px 16px}.visual-stage{margin-bottom:55px!important}.audience-proof{grid-template-columns:1fr;gap:32px;padding-block:12px 65px}.audience-proof-photo{aspect-ratio:1.4}.brand-subpage .audience-proof h2{font-size:36px}.visual-product{padding-bottom:60px}.visual-product-heading{gap:16px}.visual-product-heading a{margin:0}.visual-benefits{flex-direction:column;gap:12px;padding-top:20px;font-size:13px}.visual-final{padding:65px 0}.brand-subpage .visual-final h2{font-size:40px}}
 @media(prefers-reduced-motion:reduce){.scene-orbit,.scene-levels i{animation:none}.scene-levels i:nth-child(2n){height:65%}.scene-levels i:nth-child(3n){height:35%}.will-reveal{opacity:1;transform:none;transition:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* A quiet, compact line of marks; the keyboard-only control keeps motion optional. */
+.customer-strip{position:relative;padding:18px 0 22px;border:0;background:transparent}
+.customer-window{max-width:1040px;margin-inline:auto}
+.customer-group{min-width:660px;gap:80px;padding-right:80px;justify-content:space-around}
+.customer-logo{min-width:140px;min-height:44px}
+.customer-logo img{width:32px;height:32px;opacity:.78}
+.customer-logo img[src$='oasis.svg']{width:80px;height:30px}
+.marquee-toggle{position:absolute;z-index:2;left:50%;top:0;width:1px;height:1px;margin:-1px;padding:0;border:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.marquee-toggle:focus-visible{width:auto;height:auto;clip-path:none;transform:translateX(-50%);padding:8px 14px;background:#20172b;color:#fff;border:1px solid #b995e9;border-radius:6px}
+.marquee-toggle:focus-visible:after{content:attr(aria-label)}
+.brand-subpage .related-card{background:#19151f;border-color:#494051;padding:24px;min-height:154px;gap:12px}
+.brand-subpage .related-card strong{color:#f5efff;font-family:var(--font-display);font-size:20px;font-weight:550;letter-spacing:-.035em;line-height:1.35}
+.brand-subpage .related-card span{color:#c0b7cd;font-size:15px;line-height:1.65}
+.brand-subpage .related-card:hover,.brand-subpage .related-card:focus-visible{background:#251c30;border-color:#b28bdc;box-shadow:0 14px 34px #0003}
+.brand-subpage .related-card:focus-visible{outline:2px solid #c2a0ed;outline-offset:4px}
+@media(max-width:700px){.customer-strip{padding:14px 0 18px}.customer-group{min-width:540px;gap:50px;padding-right:50px}.customer-logo{min-width:130px}.customer-logo img{width:28px;height:28px}.customer-logo img[src$='oasis.svg']{width:70px;height:26px}}
+@media(prefers-reduced-motion:reduce){.customer-group{min-width:0;gap:26px;padding:0 20px;flex-wrap:wrap}.customer-group[aria-hidden=true]{display:none}.customer-logo{min-width:80px}.marquee-toggle{display:none}}

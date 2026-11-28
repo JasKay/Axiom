@@ -26,7 +26,7 @@ body.axiom-workspace.pro-studio.operator-desk .page-actions{background:transpare
 body.axiom-workspace.pro-studio.operator-desk .page-actions button{font-size:10px!important;border-color:transparent!important;background:transparent!important;color:var(--muted)!important;font-weight:400!important}
 body.axiom-workspace.pro-studio.operator-desk #active-deck{background:transparent!important;border-color:transparent!important}
 body.axiom-workspace.pro-studio.operator-desk #presentation-layout{background:transparent!important;border-color:transparent!important;font-size:10px!important;color:var(--muted)!important}
-body.axiom-workspace.pro-studio.operator-desk .brand img{filter:grayscale(1)}
+body.axiom-workspace.pro-studio.operator-desk .brand img{filter:none}
 @media(max-width:1100px){body.axiom-workspace.pro-studio.operator-desk :is(#slides,.desk-group-slides)[data-layout=thumbnails]{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:950px){body.axiom-workspace.pro-studio.operator-desk :is(#slides,.desk-group-slides)[data-layout=thumbnails]{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 body.axiom-workspace.pro-studio.operator-desk :is(.navigator-heading h2,.desk-library-heading h2){font-weight:550!important}
