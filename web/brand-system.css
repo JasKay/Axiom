@@ -203,3 +203,121 @@ body.brand-subpage{--paper:#0b0b0d;--surface:#151119;--soft:#1c1624;--action:#8b
 @media(max-width:700px){.brand-subpage .demo-intro{padding-inline:20px}.brand-subpage .demo-intro>div>p{font-size:16px}.brand-subpage .demo-frame-top{font-size:12px;flex-wrap:wrap}}
 .brand-subpage .seo-guide{max-width:1040px}
 .brand-subpage .seo-guide>section+section{margin-top:28px;padding-top:28px;border-top:1px solid #2e2537}
+
+/* Audience examples: a prepared presentation on the desk, the same content in its room. */
+.audience-graphic{--example-accent:#c6a5f2;background:#111015}
+.audience-graphic [hidden]{display:none!important}
+.case-window-bar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 24px;border-bottom:1px solid #352b3d;background:#17131c}
+.case-brand{display:flex;align-items:center;gap:7px;color:#f3edf9;text-decoration:none;font:500 22px var(--font-display);letter-spacing:-.06em}
+.case-brand small{font:500 10px var(--font-body);letter-spacing:.15em;padding-left:12px;margin-left:6px;border-left:1px solid #54405e;color:#b8a6c7}
+.case-window-bar>span{font-size:12px;color:#ad9bbd}
+.case-switcher{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;background:#151019;border-bottom:1px solid #352b3d}
+.case-switcher>span{font-size:10px;letter-spacing:.13em;color:#a48fb5}
+.case-tabs{display:flex;gap:4px;background:#100d14;padding:4px;border:1px solid #33263e;border-radius:8px}
+.case-tabs button{font:500 14px var(--font-body);color:#baacc4;padding:8px 18px;min-height:40px;border:1px solid transparent;border-radius:5px;background:transparent;cursor:pointer}
+.case-tabs button[aria-selected=true]{color:#f0e3ff;border-color:#76518c;background:#35213f}
+.case-tabs button:hover{background:#2a1e34;color:#fff}
+.case-tabs button:focus-visible{outline:2px solid #cc9bf3;outline-offset:3px}
+.case-comparison{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:24px;padding:24px}
+.case-view-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:#d4c5df;font-size:11px;letter-spacing:.08em}
+.case-view-label span:last-child{color:#8e7d9e;font-size:11px;letter-spacing:0}
+.case-desk{display:flex;border:1px solid #42314c;border-radius:9px;overflow:hidden;background:#17131d;box-shadow:0 12px 36px #0003;min-height:290px}
+.case-outline{flex:0 0 135px;min-width:0;border-right:1px solid #392a43;padding:20px 10px 14px;background:#1b1522;display:flex;flex-direction:column}
+.case-outline-label{display:block;color:#d4c2e1;font-size:11px;font-weight:550;line-height:1.5;padding:0 6px 18px}
+.case-sequence-item{display:flex;align-items:flex-start;gap:7px;padding:10px 6px;margin-bottom:5px;font-size:11px;color:#9d8eaa;border-radius:5px;line-height:1.5}
+.case-sequence-item i{width:5px;height:5px;border-radius:1px;background:#6b5579;margin-top:6px;flex-shrink:0}
+.case-sequence-item.is-current{background:#392645;color:#f1dfff}
+.case-sequence-item.is-current i{background:#c49be7}
+.case-source-files{margin-top:auto;border-top:1px solid #3a2945;padding:20px 6px 0}
+.case-source-files>span{font-size:8px;letter-spacing:.1em;color:#8e79a0}
+.brand-subpage .case-source-files p{font-size:10px;line-height:1.8;color:#aa94bb;margin:9px 0 0;overflow-wrap:anywhere}
+.case-preparation{flex:1;min-width:0;padding:14px;align-self:center}
+.case-deck-title{font-size:11px;color:#c8b7d4;margin:0 0 14px}
+.case-slide{position:relative;isolation:isolate;aspect-ratio:16/9;width:100%;overflow:hidden;padding:22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;background:#222337;color:#fff;border-radius:4px;box-shadow:0 4px 14px #0002}
+.brand-subpage .case-slide h3{font:500 clamp(22px,2.6vw,38px)/1.12 var(--font-display);letter-spacing:-.055em;color:inherit;position:relative;z-index:1;margin:16px 0 12px;text-wrap:balance}
+.case-slide .slide-topic{font-size:8px;font-weight:550;letter-spacing:.14em;position:relative;z-index:1;color:inherit;opacity:.7;line-height:1.6}
+.brand-subpage .case-slide p{font-size:11px;line-height:1.5;margin:4px 0 0;color:inherit;opacity:.75;position:relative;z-index:1}
+.case-slide svg{width:100%;height:auto;max-height:62%;flex:1;min-height:0;overflow:visible;position:relative;z-index:1}
+.case-slide-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:10px;color:#ac96bd}
+.case-slide-caption>span:last-child{font-size:9px;color:#786585}
+.case-room{display:flex;flex-direction:column;min-width:0}
+.venue{position:relative;isolation:isolate;background:linear-gradient(#22192e,#110f16 80%);flex:1;min-height:290px;border:1px solid #46304e;border-radius:9px;overflow:hidden;box-shadow:0 12px 36px #0003}
+.venue-screen{position:absolute;width:84%;left:8%;top:14%;aspect-ratio:16/9;border:3px solid #17121c;border-radius:3px;background:#2b1c36;box-shadow:0 0 50px #a24ee928}
+.venue-screen .case-slide{height:100%;aspect-ratio:auto;border-radius:1px;padding:15px}
+.brand-subpage .venue-screen .case-slide h3{font-size:clamp(15px,1.6vw,25px);margin:10px 0 8px}
+.venue-screen .case-slide .slide-topic{font-size:5px}
+.brand-subpage .venue-screen .case-slide p{font-size:7px}
+.venue-light{position:absolute;width:65%;height:120%;top:-55%;border-radius:50%;filter:blur(22px);background:#8d4bc41a;z-index:-1}
+.light-left{left:-20%;transform:rotate(-30deg)}.light-right{right:-20%;transform:rotate(30deg)}
+.venue-seats{position:absolute;left:-2%;right:-2%;bottom:-3%;height:25%;display:flex;gap:4%;align-items:flex-end;justify-content:center;z-index:2}
+.venue-seats i{position:relative;display:block;width:14%;height:65%;border-radius:30% 30% 0 0;background:#0d0c12;box-shadow:0 -1px 0 #5d426366}
+.venue-seats i:before{content:'';position:absolute;width:40%;aspect-ratio:1;background:#0d0c12;border:1px solid #64486844;left:30%;top:-28%;border-radius:50%}
+.venue-seats i:nth-child(2n){height:83%}
+.venue-lectern{position:absolute;bottom:20%;left:14%;width:8%;height:15%;background:linear-gradient(95deg,#24202c,#120f18);border-top:2px solid #7c5b8c;border-radius:2px}
+.venue-table{display:none}
+.case-room-caption{font-size:11px;color:#aa96ba;text-align:center;margin-top:12px}
+.brand-subpage .case-explanation{font-size:14px;line-height:1.7;color:#b7a4c5;margin:0;padding:18px 24px;border-top:1px solid #35273f;background:#17111e}
+/* Event slides: a keynote identity, a panel lineup, then a holding screen. */
+.event-keynote{background:#292045;color:#f9e8d7;justify-content:center}
+.event-rings{position:absolute;inset:0;z-index:0;background:repeating-radial-gradient(ellipse at 110% 90%,transparent 0 21px,#edb78c1a 22px 23px,transparent 24px 36px);mask-image:linear-gradient(90deg,transparent,#000)}
+.event-keynote .event-speaker{color:#e4c7b9!important}
+.event-panel{background:linear-gradient(140deg,#332643,#1a2435);color:#f2d9c0}
+.brand-subpage .event-panel h3{font-size:clamp(20px,2.15vw,32px)}
+.panel-people{display:flex;gap:15px;margin-top:12px;width:100%;justify-content:space-between}
+.panel-people i{font-style:normal;font-size:7px;letter-spacing:.12em;width:28%;padding:9px 3px;border-top:2px solid #c79e8b;color:#d8b8ad;text-align:center}
+.event-interval{background:#d2b89c;color:#2b2434}
+.interval-disc{position:absolute;right:-12%;bottom:-55%;height:170%;aspect-ratio:1;border:1px solid #382b4625;border-radius:50%;box-shadow:0 0 0 22px #3c2d4810,0 0 0 44px #3c2d4809}
+.venue-stage{background:linear-gradient(90deg,#17121d 6%,#2c1f37 7%,#19131f 14%,#15111d 86%,#2c1f37 93%,#17121d 94%)}
+/* A visual lesson: explanation, a discussion prompt, a recap. */
+.lesson-cycle,.lesson-recap{background:#173e40;color:#e4f4df}
+.lesson-cycle{padding:16px 20px;justify-content:flex-start}
+.brand-subpage .lesson-cycle h3,.brand-subpage .lesson-recap h3{font-size:clamp(18px,1.9vw,28px);margin:9px 0}
+.lesson-question{background:#ecdfc5;color:#303b37}
+.brand-subpage .lesson-question h3{font-size:clamp(20px,2vw,30px)}
+.question-drop{position:absolute;width:48%;height:95%;background:#436d6630;border-radius:70% 0 70% 70%;transform:rotate(-45deg);right:-20%;top:-36%;border:1px solid #55766d33}
+.lesson-answers{display:flex;gap:8px;margin-top:12px;width:100%}
+.lesson-answers span{flex:1;background:#faf5e9;border:1px solid #a68f6f55;border-radius:4px;padding:7px;font-size:9px;color:#859184}
+.lesson-answers b{font-weight:500;color:#3b4b43;margin-left:4px}
+.cycle-recap{display:flex;width:100%;justify-content:space-between;gap:8px;margin-top:25px;position:relative}
+.cycle-recap:before{content:'';position:absolute;left:10%;right:10%;top:21px;border-top:1px dashed #abcfbd66}
+.cycle-recap span{display:flex;flex-direction:column;align-items:center;gap:10px;color:#d6ebd7;font-size:11px;position:relative}
+.cycle-recap i{font-size:20px;font-style:normal;background:#234b49;border:1px solid #84ae97;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.venue-classroom{background:linear-gradient(#c1bfae 0 72%,#8e8e83 73%);border-color:#50594b}
+.venue-classroom .venue-screen{border:7px solid #e2e0cf;box-shadow:0 5px 20px #202e2044;top:10%;width:82%;left:9%}
+.venue-classroom .venue-seats{height:20%;bottom:3%;gap:8%}
+.venue-classroom .venue-seats i{background:#46483e;border-radius:3px;box-shadow:0 -4px 0 #af9b78;width:11%;height:70%}
+.venue-classroom .venue-seats i:before{background:#3d4138;border-color:#3d4138;top:-50%}
+.venue-classroom .venue-lectern{background:#b59c76;width:13%;height:12%;left:4%;bottom:19%;border-color:#dfc79e}
+/* A prepared review deck; its diagrams are slide content, not project-management features. */
+.business-roadmap,.business-options{background:#1a2b40;color:#e1e8f3;padding:18px 22px;justify-content:flex-start}
+.brand-subpage .business-roadmap h3,.brand-subpage .business-options h3{font-size:clamp(20px,2vw,30px);margin:9px 0}
+.business-actions{background:#d9e3e2;color:#243c45}
+.decision-strip{display:flex;width:100%;gap:8px;border-top:1px solid #78989a55;margin-top:14px;padding-top:12px;font-size:10px;justify-content:space-between}
+.venue-meeting{background:linear-gradient(100deg,#383d48,#59606c 50%,#30343e);border-color:#57606d}
+.venue-meeting .venue-screen{width:78%;left:11%;top:9%;border:4px solid #1e232c;box-shadow:0 0 45px #8fafd622}
+.venue-meeting .venue-table{display:block;position:absolute;bottom:-6%;left:17%;width:66%;height:34%;background:linear-gradient(#767269,#333945);clip-path:polygon(26% 0,74% 0,100% 100%,0 100%);border-top:2px solid #a3a095;z-index:1}
+.venue-meeting .venue-lectern{display:none}
+.venue-meeting .venue-seats{left:0;right:0;bottom:-5%;gap:12%}
+.venue-meeting .venue-seats i{width:9%;height:60%;background:#242a34}
+.venue-meeting .venue-seats i:before{background:#242a34}
+.venue-meeting .venue-seats i:nth-child(3),.venue-meeting .venue-seats i:nth-child(4){visibility:hidden}
+/* A service moves from a welcome, to original sample lyrics, to a reading. */
+.church-welcome{background:#3b2949;color:#f5e1d7;align-items:center;text-align:center}
+.welcome-sun{position:absolute;width:80%;aspect-ratio:1;top:55%;left:10%;background:linear-gradient(#bb8798,#ddbc92);border-radius:50%;box-shadow:0 0 0 24px #d7a9af13,0 0 0 48px #d7a9af0a}
+.church-lyrics{background:radial-gradient(ellipse at 5% 100%,#52674c,transparent 80%),#253834;color:#f4ebd6;text-align:center;align-items:center}
+.brand-subpage .church-lyrics h3{font-size:clamp(22px,2.3vw,34px);line-height:1.35}
+.church-scripture{background:#242539;color:#ece8fa}
+.church-scripture blockquote{font:400 clamp(21px,2.2vw,34px)/1.4 Georgia,serif;margin:18px 0;color:#f0eaf9;letter-spacing:-.025em}
+.venue-worship{background:radial-gradient(ellipse at 50% 0,#5c345c,transparent 85%),#211727}
+.venue-worship .venue-screen{top:10%;border-width:2px}
+.venue-worship .venue-lectern{left:45%;width:10%;bottom:20%;background:linear-gradient(90deg,#422d37,#684546);border-color:#bc8b85}
+/* The audience screen repeats the selected content at a smaller scale. */
+.venue-screen .case-slide svg{max-height:59%}
+.venue-screen .panel-people{gap:8px;margin-top:7px}.venue-screen .panel-people i{font-size:5px;padding:5px 0}
+.venue-screen .lesson-answers{gap:4px;margin-top:6px}.venue-screen .lesson-answers span{font-size:6px;padding:4px}.venue-screen .lesson-answers b{margin-left:2px}
+.venue-screen .cycle-recap{margin-top:12px;gap:4px}.venue-screen .cycle-recap span{font-size:7px;gap:6px}.venue-screen .cycle-recap i{width:26px;height:26px;font-size:14px}.venue-screen .cycle-recap:before{top:13px}
+.venue-screen .decision-strip{font-size:7px;gap:4px;margin-top:8px;padding-top:7px}
+.venue-screen .church-scripture blockquote{font-size:clamp(15px,1.45vw,23px);margin:10px 0}
+@media(max-width:1000px){.case-comparison{grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:18px;padding:20px}.case-outline{display:none}.case-desk{min-height:250px}.venue{min-height:250px}.brand-subpage .case-slide h3{font-size:30px}.brand-subpage .lesson-cycle h3,.brand-subpage .business-roadmap h3,.brand-subpage .business-options h3{font-size:23px}.brand-subpage .venue-screen .case-slide h3{font-size:21px}.case-slide{padding:18px}.case-tabs button{padding:8px 14px}.case-view-label{font-size:10px}}
+@media(max-width:700px){.case-window-bar{height:52px;padding:0 16px}.case-brand{font-size:20px}.case-window-bar>span{font-size:9px;max-width:130px;text-align:right}.case-switcher{padding:12px;justify-content:center}.case-switcher>span{display:none}.case-tabs{width:100%;justify-content:center}.case-tabs button{flex:1;padding:8px 10px;font-size:13px}.case-comparison{grid-template-columns:1fr;padding:16px;gap:24px}.case-outline{display:flex;flex-basis:110px;padding:16px 8px 12px}.case-outline-label{font-size:10px;padding-bottom:12px}.case-sequence-item{font-size:10px;padding:8px 5px;gap:5px}.case-source-files{padding-top:12px}.brand-subpage .case-source-files p{font-size:9px}.case-preparation{padding:10px}.case-deck-title{font-size:10px}.case-slide{padding:16px}.case-desk{min-height:250px}.case-slide .slide-topic{font-size:6px}.brand-subpage .case-slide h3{font-size:clamp(20px,5.5vw,32px);margin:12px 0}.brand-subpage .case-slide p{font-size:9px}.case-slide-caption>span:last-child{display:none}.case-slide-caption{font-size:9px}.case-room{max-width:480px;width:100%;margin:auto}.venue{flex:none;aspect-ratio:1.6;min-height:0}.venue-screen{width:62%;left:19%;top:8%}.venue-classroom .venue-screen{width:64%;left:18%;top:5%}.venue-meeting .venue-screen{width:58%;left:21%;top:5%}.venue-worship .venue-screen{width:62%;left:19%;top:7%}.brand-subpage .venue-screen .case-slide h3{font-size:20px}.venue-screen .case-slide{padding:12px}.brand-subpage .lesson-cycle h3,.brand-subpage .business-roadmap h3,.brand-subpage .business-options h3{font-size:20px;margin:8px 0}.lesson-answers{gap:4px}.lesson-answers span{font-size:7px;padding:5px}.cycle-recap{margin-top:14px;gap:4px}.cycle-recap i{width:30px;height:30px;font-size:16px}.cycle-recap:before{top:15px}.cycle-recap span{font-size:8px;gap:6px}.decision-strip{font-size:8px}.church-scripture blockquote{font-size:23px;margin:12px 0}.brand-subpage .case-explanation{padding:16px;font-size:13px}.case-view-label{font-size:11px}.case-room-caption{font-size:11px}.case-slide svg{max-height:65%}}
+@media(max-width:430px){.case-outline{display:none}.case-desk{min-height:0}.case-preparation{padding:12px}.case-slide{padding:18px}.brand-subpage .case-slide h3{font-size:25px}.brand-subpage .lesson-cycle h3,.brand-subpage .business-roadmap h3,.brand-subpage .business-options h3{font-size:19px}.brand-subpage .venue-screen .case-slide h3{font-size:16px}.venue-screen .case-slide .slide-topic{font-size:4px}.brand-subpage .venue-screen .case-slide p{font-size:6px}.venue-screen .church-scripture blockquote{font-size:14px}.case-brand small{font-size:9px}.case-tabs button{font-size:12px}.case-window-bar>span{font-size:8px}}

@@ -3,6 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {pages}=require('../scripts/seo-pages.cjs'),config=require('../vercel.json');
 const doc=p=>new JSDOM(fs.readFileSync(path.resolve('dist',p?p+'.html':'index.html'),'utf8')).window.document;
 const cases={
+ 'church-presentation-software':{head:'For the message',kind:'church'},
  'business-presentations':{head:'Make your point',kind:'business'},
  'education-presentations':{head:'Teach the lesson',kind:'education'},
  'event-presentation-software':{head:'Every cue',kind:'events'}
@@ -13,16 +14,19 @@ test('audience pages use compact interactive visuals and real product routes',()
   assert.ok(d.querySelector('main.visual-audience.visual-'+expect.kind));
   assert.equal(d.querySelectorAll('[data-scene]').length,3);
   assert.equal(d.querySelectorAll('[data-scene][aria-selected="true"]').length,1);
-  const scenes=JSON.parse(d.querySelector('#scene-data').textContent);assert.equal(scenes.length,3);
+  assert.equal(d.querySelectorAll('.case-panel').length,3);assert.equal(d.querySelectorAll('.case-panel:not([hidden])').length,1);
+  assert.ok(d.querySelector('[data-audience-graphic="'+expect.kind+'"]'));
+  assert.equal(d.querySelectorAll('.case-panel .venue-screen').length,3);
+  assert.ok(d.querySelector('.case-explanation').textContent.length>20);
   assert.ok(d.querySelector('.visual-product img[src="/studio-preview.png"]'));
   assert.ok(d.querySelector('a[href="/demo"]'));assert.ok(d.querySelector('a[href="/#download"]'));
-  assert.ok(d.querySelector('main').textContent.trim().split(/\s+/).length<250,slug+' should stay concise');
+  assert.ok([...d.querySelectorAll('main>section:not(.visual-stage)')].map(x=>x.textContent).join(' ').trim().split(/\s+/).length<250,slug+' should stay concise');
   assert.equal(d.querySelectorAll('.related-pages,.solution-agenda').length,0);
  }
 });
 test('home audience cards and footer lead to their own solutions instead of generic demo',()=>{
  const d=doc('');for(const slug of Object.keys(cases)){
-  assert.ok(d.querySelector('.audience-tab[data-audience="'+({'business-presentations':'business','education-presentations':'education','event-presentation-software':'events'}[slug])+'"]'),slug);
+  assert.ok(d.querySelector('.audience-tab[data-audience="'+({'church-presentation-software':'church','business-presentations':'business','education-presentations':'education','event-presentation-software':'events'}[slug])+'"]'),slug);
   assert.ok(d.querySelector('.site-footer a[href="/'+slug+'"]'),slug);
  }
  assert.ok(d.querySelector('.audience-tab[data-audience="church"]'));assert.ok(d.querySelector('#audience-link[href="/church-presentation-software"]'));
@@ -48,5 +52,20 @@ test('Getting started has actionable setup content and lives under Resources',()
 test('compact audience pages retain useful feature, demo and pricing exits',()=>{
  for(const page of ['business-presentations','education-presentations','event-presentation-software','church-presentation-software']){
  const d=doc(page);for(const route of ['/features','/demo','/pricing'])assert.ok(d.querySelector('main a[href="'+route+'"]'),page+' missing '+route);
+ }
+});
+
+test('audience moment tabs update the desk and room together with keyboard support',()=>{
+ for(const slug of Object.keys(cases)){
+  const dom=new JSDOM(fs.readFileSync(path.resolve('dist',slug+'.html'),'utf8'),{url:'https://example.test/'+slug,runScripts:'outside-only'}),w=dom.window,d=w.document;
+  w.matchMedia=()=>({matches:true});w.eval(fs.readFileSync('web/site-experience.js','utf8'));
+  const tabs=[...d.querySelectorAll('[data-scene]')];tabs[1].click();
+  assert.equal(d.querySelectorAll('.case-panel:not([hidden])').length,1);
+  const panel=d.querySelector('.case-panel:not([hidden])');assert.equal(panel.id,tabs[1].getAttribute('aria-controls'));
+  assert.equal(panel.querySelector('.case-preparation .case-slide').textContent,panel.querySelector('.venue-screen .case-slide').textContent);
+  tabs[1].dispatchEvent(new w.KeyboardEvent('keydown',{key:'End',bubbles:true}));
+  assert.equal(tabs[2].getAttribute('aria-selected'),'true');assert.equal(d.activeElement,tabs[2]);
+  tabs[2].dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.equal(tabs[0].getAttribute('aria-selected'),'true');
+  w.close();
  }
 });
