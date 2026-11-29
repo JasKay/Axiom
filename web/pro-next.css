@@ -297,3 +297,5 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .output-monitor .live-hea
 body.axiom-workspace.pro-studio.operator-desk.pro-next #go-live svg{width:12px!important;height:12px!important;fill:currentColor!important;stroke:none!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=canvas] #service-view .desk-canvas .stage{display:flex!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=grid] #service-view .desk-canvas [data-layout=list] :is(.file-excerpt,.desk-slide-excerpt){display:block!important;font-size:12px!important;line-height:1.6!important;max-height:3.2em!important;overflow:hidden!important;color:var(--muted)!important}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-mode=present] :is(#library-view,.next-slide-inspector,#service-view>.toolbar){display:none!important}
