@@ -1,10 +1,10 @@
 {
-  "version": "0.4.40",
+  "version": "0.4.41",
   "highlights": [
-    "New Prepare and Present workspace with a collapsible running order",
-    "Quick Scripture: double Space, abbreviated references and service history",
-    "Multi-select and delete slides with Undo; one thumbnail size across the workspace",
-    "Six offline motion backgrounds with clean, watermark-free output",
-    "Native media, recording and streaming controls retain the existing desktop engine"
+    "Approved Concept 04 typography, colours, pane proportions and session cards",
+    "Canvas and All slides views, centred Prepare/Present modes and focus controls",
+    "Real inline slide inspector with font, size, notes and background swatches",
+    "Open background library and dedicated saved-song dialog",
+    "Sora slide templates render consistently in thumbnails, Preview and audience output"
   ]
 }

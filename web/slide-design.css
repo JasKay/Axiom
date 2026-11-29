@@ -19,3 +19,19 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 @keyframes ribbon-flow{to{transform:translate(12%,8%) rotate(12deg)}}@keyframes slow-orbit{to{transform:rotate(360deg)}}@keyframes dust-rise{to{transform:translateY(-53px)}}@keyframes ocean-swell{to{transform:rotate(35deg) translate(4%,-5%) scale(1.15)}}@keyframes mesh-breathe{to{transform:translate(8%,5%) rotate(20deg) scale(1.2)}}
 
 @media(prefers-reduced-motion:reduce){.stage[data-motion]::before,.stage[data-motion]::after{animation:none!important}}
+
+/* Concept 04 originals. The same authored slide reaches thumbnails, Preview and output. */
+.stage:is([data-design=dawn],[data-design=grove],[data-design=night],[data-design=paper],[data-design=slate]){position:relative;isolation:isolate;overflow:hidden}
+.stage:is([data-design=dawn],[data-design=grove],[data-design=night],[data-design=paper],[data-design=slate])::before,.stage:is([data-design=dawn],[data-design=grove],[data-design=night],[data-design=paper],[data-design=slate])::after{content:'';position:absolute;z-index:0;pointer-events:none}
+.stage[data-design=dawn]::before{width:70%;height:115%;border-radius:50%;background:linear-gradient(#c09ea333,#d69e76);top:52%;left:15%;box-shadow:0 0 70px #c17b5d33}
+.stage[data-design=dawn]::after{width:110%;height:190%;border:1px solid #e8c0b82e;border-radius:50%;left:-5%;top:14%}
+.stage[data-design=grove]::before{inset:0;background:radial-gradient(ellipse at 80% 110%,#a3b29770,transparent 60%),linear-gradient(145deg,#213a2d,#142c2b)}
+.stage[data-design=grove]::after{width:100%;height:210%;border:1px solid #aac4a233;border-radius:50%;transform:rotate(35deg);left:35%;top:-35%}
+.stage[data-design=night]::before{inset:0;background:radial-gradient(ellipse at 80% 90%,#6b6eac80,transparent 65%)}
+.stage[data-design=paper]::after{width:110%;height:200%;border:1px solid #8e786326;border-radius:50%;top:35%;left:-10%}
+.stage[data-design=slate]::before{inset:0;background:linear-gradient(140deg,#27313f,#3e5264)}
+
+.stage[data-typography=concept][data-slide-layout=scripture] .slide-text.scripture-layout{position:static;width:76%;padding:0!important;align-items:center;text-align:center;gap:0}
+.stage[data-typography=concept] .scripture-reference{position:absolute;top:11%;left:12%;width:76%;font:500 1.65cqw/1.4 Inter,sans-serif;letter-spacing:.2em;text-align:center;border:0;padding:0;opacity:.65}
+.stage[data-typography=concept] .scripture-passage{letter-spacing:-.045em;text-align:center}
+.stage[data-typography=concept] .scripture-translation{position:absolute;bottom:9%;left:12%;width:76%;font:500 1.45cqw/1.4 Inter,sans-serif!important;letter-spacing:.12em;text-align:center;margin:0;opacity:.6}

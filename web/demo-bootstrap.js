@@ -1,16 +1,17 @@
 /* Only the generated sample editor/output loads this script. */
 (()=>{
  if(!/\/demo-(studio|output)\.html$/.test(location.pathname))return;
- const session=window.sessionStorage,prefix='axiom-demo:',projectKey=prefix+'project',idKey=prefix+'session';
+ const session=window.sessionStorage,prefix='axiom-demo:',projectKey=prefix+'project-concept04',idKey=prefix+'session';
  let resetting=false;let id=session.getItem(idKey);if(!id){id=crypto.randomUUID();session.setItem(idKey,id);}
  const preferences={getItem:key=>session.getItem(prefix+'pref:'+key),setItem:(key,value)=>session.setItem(prefix+'pref:'+key,String(value)),removeItem:key=>session.removeItem(prefix+'pref:'+key),clear(){for(const key of Object.keys(session))if(key.startsWith(prefix+'pref:'))session.removeItem(key);},key:index=>Object.keys(session).filter(k=>k.startsWith(prefix+'pref:'))[index]?.slice((prefix+'pref:').length)||null,get length(){return Object.keys(session).filter(k=>k.startsWith(prefix+'pref:')).length;}};
  Object.defineProperty(window,'localStorage',{value:preferences,configurable:true});
  const nativeFetch=window.fetch.bind(window);window.fetch=(input,options={})=>{const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(url.pathname.startsWith('/api/')||url.hostname.endsWith('blob.vercel-storage.com'))return Promise.reject(Error('Church accounts and shared files are available in the full app. This sample stays separate.'));return nativeFetch(input,{...options,credentials:'omit'});};
  async function sample(){
-  const p=State.create(),welcome={...State.newSlide('Welcome.\nYou belong here.'),title:'Welcome',design:'editorial',bg:'#e6e4dc',fg:'#252e27',font:52,fontFamily:'Georgia',align:'left'};
-  const scripture=await AxiomBibles.search('WEB','John 3:16');
-  p.library=[{id:State.uid(),title:'Welcome',slides:[welcome]},{id:State.uid(),title:'Worship',slides:[{...State.newSlide('Together in His presence.\nWith grateful hearts, we worship.'),title:'Worship',bg:'#253d31',design:'forest',font:42}]},{id:State.uid(),title:'Bible reading',slides:scripture.verses.map(v=>State.scriptureSlide(v,'WEB'))},{id:State.uid(),title:'Closing',slides:[{...State.newSlide('Go in peace.\nCarry hope into the week.'),title:'Closing',bg:'#292b37',design:'ink',font:44}]}];
-  p.services[0].name='Sunday gathering · sample';p.services[0].entries=p.library.map(i=>({id:State.uid(),itemId:i.id}));return p;
+  const p=State.create();
+  const art=(text,title,design,bg,fg='#f5eadc')=>({...State.newSlide(text),title,design,bg,fg,font:48,fontFamily:'Sora',fontWeight:500,lineHeight:1.2,letterSpacing:-2,align:'center'});
+  const scripture=await AxiomBibles.search('WEB','John 3:16-17');
+  p.library=[{id:State.uid(),title:'Welcome & worship',slides:[art('A place\nfor all of us.','Welcome','dawn','#382749'),art('Take a breath.\nBe here.','Gather','paper','#e9dfce','#3a302d'),art('Together,\nwe lift our eyes.','Worship','grove','#1b3832')]},{id:State.uid(),title:'The message',slides:[art('Room\nfor hope.','Message','grove','#1b3832'),art('What are you\ncarrying today?','Reflection','night','#192334'),art('Carry the\ngood with you.','Closing','dawn','#382749'),...scripture.verses.map(v=>State.scriptureSlide(v,'WEB'))]}];
+  p.services[0].name='Sunday gathering';p.services[0].entries=p.library.map(i=>({id:State.uid(),itemId:i.id}));return p;
  }
  window.AxiomDemo={channel:'axiom-demo-output:'+id,store:{async load(){const saved=session.getItem(projectKey);return saved?JSON.parse(saved):sample();},async save(value){if(resetting)return;try{session.setItem(projectKey,JSON.stringify(value));}catch{throw Error('This demo’s temporary storage is full. Download Axiom Pro for larger files and permanent projects.');}}},ready(){
   document.body.classList.add('demo-workspace');document.querySelector('.workspace-product').textContent='DEMO';document.querySelector('.app-header .brand').href='/';document.querySelector('.app-header .brand').target='_top';
