@@ -4,7 +4,7 @@ module.exports=async function handler(req,res){
  if(req.headers.origin==='presenter://app')res.setHeader('Access-Control-Allow-Origin','presenter://app');
  if(req.method!=='GET')return res.status(405).json({error:'Use GET.'});
  const url=new URL(req.url,'https://axiom.local');const version=url.searchParams.get('version'),query=url.searchParams.get('query')||'';
- if(!['NIV','NLT','TPT','MSG'].includes(version)||!query.trim()||query.length>160)return res.status(400).json({error:'Choose a translation and a short passage or search.'});
+ if(!['NIV','NLT','TLB','TPT','MSG'].includes(version)||!query.trim()||query.length>160)return res.status(400).json({error:'Choose a translation and a short passage or search.'});
  const key=process.env.API_BIBLE_KEY,id=process.env['API_BIBLE_'+version+'_ID'];
  if(!key||!id)return res.status(503).json({error:version+' needs a licensed connection. You can import an authorized Bible JSON file to use it now.',status:'needs_configuration'});
  try{

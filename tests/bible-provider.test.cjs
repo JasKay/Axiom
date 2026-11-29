@@ -48,3 +48,5 @@ test('wrong online edition is rejected and never labelled KJV',async()=>{
 test('audience output permits embedded video data but not scripts from external sites',()=>{
  const html=fs.readFileSync(require.resolve('../web/output.html'),'utf8');assert.match(html,/media-src[^;]*data:/);assert.match(html,/script-src 'self'/);
 });
+
+test('TLB is accepted by the licensed provider route and reports missing configuration accurately',async()=>{const old=process.env.API_BIBLE_KEY;delete process.env.API_BIBLE_KEY;try{const r=response();await handler({method:'GET',url:'/api/bible?version=TLB&query=John+3%3A16',headers:{}},r);assert.equal(r.code,503);assert.equal(r.data.status,'needs_configuration');assert.match(r.data.error,/TLB/);}finally{if(old)process.env.API_BIBLE_KEY=old;}});
