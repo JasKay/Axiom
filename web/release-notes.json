@@ -1,9 +1,10 @@
 {
-  "version": "0.4.39",
+  "version": "0.5.0",
   "highlights": [
-    "Compact, balanced Axiom Pro desktop layout",
-    "Multi-select and batch edit presentation pages",
-    "Drag to reorder presentation headers",
-    "Numeric text sizes, improved slide previews and faster Save Page"
+    "New Prepare and Present workspace with a collapsible running order",
+    "Quick Scripture: double Space, abbreviated references and service history",
+    "Multi-select and delete slides with Undo; one thumbnail size across the workspace",
+    "Six offline motion backgrounds with clean, watermark-free output",
+    "Native media, recording and streaming controls retain the existing desktop engine"
   ]
 }

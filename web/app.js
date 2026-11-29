@@ -60,11 +60,11 @@ function drawTranslation(){
  const free=document.createElement('optgroup'),church=document.createElement('optgroup'),own=document.createElement('optgroup');free.label='Standalone · included';church.label='Church workspace · additional editions';own.label='Imported · on this device';
  for(const edition of AxiomBibles.editions){if(!imported.has(edition.id)&&!AxiomBibles.available(edition.id))continue;const option=new Option(edition.id+' · '+edition.name,edition.id);option.disabled=!imported.has(edition.id)&&!AxiomBibles.available(edition.id);(edition.shared?church:free).append(option);}
  for(const bible of imports){const key=bible.translation.toUpperCase();if(AxiomBibles.editions.some(e=>e.id===key)||[...own.children].some(o=>o.value===key))continue;own.append(new Option(bible.translation+' · Imported',key));}
- select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));select.value=previous;
+ for(const id of ['NIV','NLT','TLB'])if(!imports.some(b=>b.translation.toUpperCase()===id))own.append(new Option(id+' · Connection or import needed',id));select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));select.value=previous;
  if(!select.value||select.selectedOptions[0]?.disabled){select.value='KJV';found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;}
  const local=localBible(),version=select.value,edition=AxiomBibles.editions.find(e=>e.id===version);
  $('translation-status').textContent=local||edition?.offline?'Available offline':'Online lookup';
- $('bible-status').textContent=local?'Imported Bible · saved on this device':edition?.offline?'Included on this device. Search a passage or words from a verse.':'KJV needs internet or an authorized import. WEB is included offline.';
+ $('bible-status').textContent=local?'Imported Bible · saved on this device':edition?.offline?'Included on this device. Search a passage or words from a verse.':version==='KJV'?'KJV needs internet or an authorized import. WEB is included offline.':version+' needs a licensed connection or an authorized Bible JSON import.';
  $('bible-hint').textContent=AxiomBibles.connected()?'8 offline editions included in your church workspace.':'Standalone includes KJV and offline WEB. Connect your church for 7 more offline editions.';
 }
 $('bible-version').onchange=()=>{bibleSearchRevision++;found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;$('search-bible').disabled=false;$('search-bible').textContent='Search';drawTranslation();};

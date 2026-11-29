@@ -34,7 +34,7 @@ const summary=editor.querySelector('summary');
 const textLabel=el('edit-text').closest('label');textLabel.firstChild.textContent='Text / lyrics';workspace.append(el('edit-item-title').closest('label'),el('edit-title').closest('label'),textLabel,el('edit-footer').closest('label'));
 inspector.append(make('h3','','Typography'));
 function selectField(id,label,choices){const field=make('label','',label),input=make('select');input.id=id;for(const [value,name]of choices)input.append(new Option(name,value));field.append(input);inspector.append(field);return input;}
-selectField('edit-font-family','Font',[['DM Sans','DM Sans'],['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Arial','Arial']]);
+selectField('edit-font-family','Font',[['Sora','Sora'],['Inter','Inter'],['Manrope','Manrope'],['DM Sans','DM Sans'],['Georgia','Georgia'],['Segoe UI','Segoe UI'],['Arial','Arial']]);
 selectField('edit-font-weight','Weight',[['400','Regular'],['500','Medium'],['600','Semibold'],['700','Bold']]);
 selectField('edit-font-style','Style',[['normal','Normal'],['italic','Italic']]);
 for(const [id,label,min,max,step]of [['edit-line-height','Line spacing',1,2.5,.1],['edit-letter-spacing','Letter spacing',-2,10,.5]]){const field=make('label','',label),input=make('input');Object.assign(input,{id,type:'number',min,max,step});field.append(input);inspector.append(field);}

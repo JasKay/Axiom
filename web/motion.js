@@ -1,0 +1,2 @@
+/* Original, bundled motion backgrounds; no network or watermark. */
+(function(root){const styles=[{id:'ribbons',name:'Velvet ribbons',bg:'#101d38'},{id:'orbit',name:'Slow orbit',bg:'#201b31'},{id:'particles',name:'Light dust',bg:'#112935'},{id:'ocean',name:'Ocean current',bg:'#102c38'},{id:'mesh',name:'Moving mesh',bg:'#1d1832'},{id:'spectrum',name:'Spectrum flow',bg:'#202039'}];const api={styles,valid:id=>styles.some(s=>s.id===id)};if(typeof module==='object'&&module.exports)module.exports=api;else root.AxiomMotion=api;})(globalThis);

@@ -1,8 +1,8 @@
 {
   "name": "axiom",
-  "version": "0.4.39",
+  "version": "0.5.0",
   "private": true,
-  "description": "Axiom — a focused presentation studio for your whole service",
+  "description": "Axiom \u2014 a focused presentation studio for your whole service",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

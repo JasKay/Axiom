@@ -99,7 +99,7 @@ viewPanel.innerHTML='<fieldset><legend>Presentation view</legend><label><input t
 function applyWorkflow(mode){workflow=mode;document.querySelector('.inspector').dataset.workflow=mode;monitorButtons.preview.hidden=mode==='direct';monitorButtons.program.hidden=mode!=='direct';if(mode==='direct')monitorSlot.append(programPanel);else monitorSlot.after(programPanel);for(const input of viewPanel.querySelectorAll('input'))input.checked=input.value===mode;const current=monitorSlot.dataset.view;selectMonitor(current==='view'||current==='timer'?current:mode==='direct'?'program':'preview');try{localStorage.setItem('axiom-presentation-workflow',mode);}catch{}}
 viewPanel.addEventListener('change',e=>{if(e.target.matches('input[name=presentation-workflow]'))applyWorkflow(e.target.value);});
 monitorTabs.append($('preview-position'));applyWorkflow(workflow);
-document.querySelector('.desk-canvas').addEventListener('click',e=>{if(workflow!=='direct'||!e.target.closest('.slide-card,.desk-group-slides>button'))return;if(slide())go();});
+document.querySelector('.desk-canvas').addEventListener('click',e=>{if(workflow!=='direct'||document.body.dataset.nextMode==='prepare'||e.ctrlKey||e.metaKey||e.shiftKey||!e.target.closest('.slide-card,.desk-group-slides>button'))return;if(slide())go();});
 
 // Compact, labelled icon controls retain the existing select/input event paths.
 $('new-deck').hidden=true;

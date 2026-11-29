@@ -31,7 +31,7 @@
    query=this.normalizeQuery(query);
    if(query.length>160)throw Error('Use a short reference or search.');
    const edition=editions.find(e=>e.id===version);
-   if(!edition)throw Error('Choose an included edition or import an authorized Bible JSON file.');
+   if(!edition&&['NIV','NLT','TLB'].includes(version)){const response=await fetch('/api/bible?'+new URLSearchParams({version,query}),{signal:AbortSignal.timeout(12000)});const result=await response.json();if(!response.ok)throw Error(result.error||'This edition is not connected. Import an authorized Bible JSON file.');if(result.translation!==version)throw Error('The provider returned a different edition.');return result;}if(!edition)throw Error('Choose an included edition or import an authorized Bible JSON file.');
    if(!this.available(version))throw Error('Connect your church workspace to use '+edition.name+'. KJV and WEB are included in Standalone.');
    if(!query)return {translation:version,verses:[],canPresent:true};
    if(edition.offline){
@@ -48,7 +48,7 @@
    const data=await response.json();
    if(data.translation_id&&data.translation_id.toLowerCase()!=='kjv')throw Error('The provider returned a different translation. Please try again.');
    if(!Array.isArray(data.verses)||!data.verses.length||data.verses.length>500||data.verses.some(v=>typeof v.text!=='string'||!v.text.trim()))throw Error('No valid passage returned.');
-   return {verses:data.verses.map(v=>({...v,text:v.text.trim()})),translation:'KJV',canPresent:true,copyright:'King James Version · Passage source: bible-api.com'};
+   return {verses:data.verses.map(v=>({...v,book:v.book||v.book_name,text:v.text.trim()})),translation:'KJV',canPresent:true,copyright:'King James Version · Passage source: bible-api.com'};
   }
  };
 })();
