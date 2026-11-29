@@ -6,6 +6,7 @@ on:
     paths:
       - 'desktop/package.json'
       - 'desktop/compact-desk.cjs'
+      - 'desktop/desk-presentations.cjs'
       - 'desktop/desk-panels.cjs'
       - 'web/pro-density.css'
       - 'web/pro-next.js'
