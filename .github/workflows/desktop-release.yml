@@ -8,9 +8,17 @@ on:
       - 'desktop/compact-desk.cjs'
       - 'desktop/desk-panels.cjs'
       - 'web/pro-density.css'
+      - 'web/pro-next.js'
+      - 'web/pro-next.css'
+      - 'web/motion.js'
+      - 'web/render.js'
+      - 'web/state.js'
       - 'web/desk-design.js'
       - '.github/workflows/desktop-release.yml'
   workflow_dispatch:
+concurrency:
+  group: axiom-desktop-release
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

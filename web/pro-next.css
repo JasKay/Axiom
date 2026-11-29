@@ -143,3 +143,7 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-mode=present] :
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-mode=present] :is(#slides,.desk-group-slides)[data-layout=full]{grid-template-columns:1fr!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector #blackout{position:sticky!important;bottom:0!important;z-index:5;background:var(--surface)!important}
 @media(max-height:760px){body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector :is(.preview-monitor,.output-monitor){padding:7px 0!important;gap:3px!important}body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector .preview-monitor #preview{max-width:190px!important;margin:auto!important}body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector .preview-monitor #preview-label{display:none!important}}
+
+/* Intrinsic 16:9 sizing must not depend on the old right-panel grid track. */
+body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector .preview-monitor{display:flex!important;flex-direction:column!important;grid-template-rows:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .inspector .preview-monitor #preview{flex:0 0 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:16/9!important}
