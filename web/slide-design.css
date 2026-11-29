@@ -35,3 +35,5 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 .stage[data-typography=concept] .scripture-reference{position:absolute;top:11%;left:12%;width:76%;font:500 1.65cqw/1.4 Inter,sans-serif;letter-spacing:.2em;text-align:center;border:0;padding:0;opacity:.65}
 .stage[data-typography=concept] .scripture-passage{letter-spacing:-.045em;text-align:center}
 .stage[data-typography=concept] .scripture-translation{position:absolute;bottom:9%;left:12%;width:76%;font:500 1.45cqw/1.4 Inter,sans-serif!important;letter-spacing:.12em;text-align:center;margin:0;opacity:.6}
+
+@font-face{font-family:Inter;src:url('fonts/inter-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}

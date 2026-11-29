@@ -12,6 +12,8 @@ on:
       - 'web/pro-density.css'
       - 'web/pro-next.js'
       - 'web/pro-next.css'
+      - 'web/slide-design.css'
+      - 'web/pro-desk.js'
       - 'web/motion.js'
       - 'web/render.js'
       - 'web/state.js'
