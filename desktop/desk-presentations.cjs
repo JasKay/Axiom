@@ -3,9 +3,13 @@ const assert=require('node:assert/strict'),deskAction=require('./desk-actions.cj
 module.exports=async function(p){
  if(await p.locator('#next-assets').getAttribute('aria-expanded')!=='true')await p.locator('#next-assets').click();
  await p.locator('#next-library-content').click();
- const session=async open=>{const picker=p.locator('#next-service-picker');if(open){await p.locator('#next-service-switch').focus();await p.locator('#next-service-switch').press('Enter');await picker.waitFor({state:'visible'});}else if(await picker.isVisible())await p.keyboard.press('Escape');};
+ const picker=p.locator('#next-service-picker'),switcher=p.locator('#next-service-switch');
+ const session=async open=>{
+  if(open){await p.locator('dialog[open]').waitFor({state:'hidden'});if(!await picker.isVisible())await switcher.click();await picker.waitFor({state:'visible'});}
+  else {if(await picker.isVisible())await p.locator('#next-services-back').click();await picker.waitFor({state:'hidden'});}
+ };
  const presentation=async name=>{await session(true);await p.locator('.studio-service.current .tree-add-presentation').click();await p.locator('#deck-inline-name').fill(name);await p.locator('#deck-inline-name').press('Enter');await session(false);};
- const option=async id=>{await session(true);await p.locator('.next-presentation-actions summary').click();await p.locator('[data-original='+id+']').click();await session(false);};
+ const option=async id=>{await session(true);const menu=picker.locator('.next-presentation-actions');assert.equal(await menu.getAttribute('open'),null,'Presentation actions should start closed when reopening Services');await menu.locator('summary').click();await menu.locator('[data-original='+id+']').click();await session(false);};
  const saved=await p.evaluate(()=>structuredClone(project));
  try{
   await p.evaluate(()=>{project=State.create();selectedEntry=null;page=0;normaliseSelection();setView('service');});
