@@ -101,15 +101,22 @@ function cancelPageSelection(event){
   event.preventDefault();event.stopImmediatePropagation();
   selecting=false;picked=null;anchor=null;decorateSelection();
 }
-let actionSource=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
+let actionSource=null,actionPoint=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
 function closePageActions(restore=false){
   sequence.hidden=true;sectionActions.open=false;
   if(restore){
     const node=actionSource&&[...canvas.querySelectorAll('.slide-card,.desk-group-slides>button')].find(b=>target(b)?.key===actionSource);
     (node||canvas).focus({preventScroll:true});
   }
-  actionSource=null;
+  actionSource=null;actionPoint=null;
 }
+function clampPageActions(){
+  if(sequence.hidden||!actionPoint)return;
+  sequence.style.left=Math.max(8,Math.min(actionPoint.x,innerWidth-sequence.offsetWidth-8))+'px';
+  sequence.style.top=Math.max(8,Math.min(actionPoint.y,innerHeight-sequence.offsetHeight-8))+'px';
+}
+sectionActions.addEventListener('toggle',clampPageActions);
+window.addEventListener('resize',clampPageActions);
 function showPageActions(event,keyboard=false){
   if(prefs.mode!=='prepare')return;
   const group=event.target.closest('.desk-group-heading')?.closest('.desk-group');
@@ -122,9 +129,8 @@ function showPageActions(event,keyboard=false){
   actionSource=r?.key||null;decorateSelection();sequence.hidden=false;
   sectionActions.open=false;
   const box=(document.activeElement.closest?.('.slide-card,.desk-group-slides>button')||event.target).getBoundingClientRect();
-  const x=keyboard?box.left+10:event.clientX,y=keyboard?box.bottom+4:event.clientY;
-  sequence.style.left=Math.max(8,Math.min(x,innerWidth-sequence.offsetWidth-8))+'px';
-  sequence.style.top=Math.max(8,Math.min(y,innerHeight-sequence.offsetHeight-8))+'px';
+  actionPoint={x:keyboard?box.left+10:event.clientX,y:keyboard?box.bottom+4:event.clientY};
+  clampPageActions();
   sequence.querySelector('button:not([disabled]):not([hidden])')?.focus({preventScroll:true});
 }
 canvas.addEventListener('contextmenu',showPageActions,true);
@@ -253,7 +259,7 @@ function syncSidebar(){
   current.hidden=open||mediaOpen;
 }
 function showServices(pinned=false){mediaOpen=false;clearTimeout(pickerTimer);pickerPinned=pinned;servicePicker.hidden=false;switcher.setAttribute('aria-expanded','true');syncSidebar();}
-function closeServices(restoreFocus=false){clearTimeout(pickerTimer);pickerPinned=false;servicePicker.hidden=true;switcher.setAttribute('aria-expanded','false');syncSidebar();if(restoreFocus)switcher.focus({preventScroll:true});}
+function closeServices(restoreFocus=false){clearTimeout(pickerTimer);pickerPinned=false;servicePicker.hidden=true;const actions=servicePicker.querySelector('.next-presentation-actions');if(actions)actions.open=false;switcher.setAttribute('aria-expanded','false');syncSidebar();if(restoreFocus)switcher.focus({preventScroll:true});}
 function toggleServices(){if(!servicePicker.hidden&&pickerPinned){closeServices(true);return;}showServices(true);(servicePicker.querySelector('.service-category>summary')||newService).focus({preventScroll:true});}
 function queueClose(){clearTimeout(pickerTimer);if(!pickerPinned)pickerTimer=setTimeout(()=>{if(!servicePicker.contains(document.activeElement))closeServices();},210);}
 switcher.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse'||mediaOpen||!servicePicker.hidden&&pickerPinned||document.querySelector('dialog[open]'))return;clearTimeout(pickerTimer);pickerTimer=setTimeout(()=>showServices(),180);});
