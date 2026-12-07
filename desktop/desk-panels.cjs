@@ -37,11 +37,32 @@ module.exports = async function (app, page) {
     assert.deepEqual(await monitors(), before, 'Editing moved monitors');
     await page.locator('#close-slide-editor').click();
 
-    await page.locator('.desk-resize.left').focus();
-    await page.keyboard.press('ArrowRight');
+    await app.evaluate(({ BrowserWindow }) => {
+      const editor = BrowserWindow.getAllWindows()[0];
+      editor.focus();
+      editor.webContents.focus();
+    });
+    const handle = page.getByRole('separator', { name: 'Resize left pane' });
+    await handle.waitFor({ state: 'visible' });
+    await handle.focus();
+    const readKeyState = () => page.evaluate(() => ({
+      focused: document.hasFocus(),
+      active: document.activeElement?.getAttribute('aria-label') || document.activeElement?.outerHTML?.slice(0, 180),
+      openDialogs: [...document.querySelectorAll('dialog[open]')].map(el => el.id),
+      classes: document.body.className,
+    }));
+    assert.equal((await readKeyState()).active, 'Resize left pane',
+      'Native keyboard focus did not reach the resize handle: ' + JSON.stringify(await readKeyState()));
+    const selection = () => page.evaluate(() => JSON.stringify({ selectedEntry, page, live }));
+    const beforeKey = await selection();
+    await handle.press('ArrowRight');
     await page.waitForTimeout(200);
     const resized = await panes();
-    assert.ok(parseFloat(resized.savedLeft) > parseFloat(savedLeft), 'Keyboard resizing did not update the saved width');
+    assert.ok(parseFloat(resized.savedLeft) > parseFloat(savedLeft),
+      'Keyboard resizing did not update the saved width: ' + JSON.stringify({
+        size, savedLeft, newLeft: resized.savedLeft, ...await readKeyState()
+      }));
+    assert.equal(await selection(), beforeKey, 'Keyboard pane resize also changed the selected or live slide');
     if (size.width === 1440) assert.ok(resized.left.width > left.width, 'Keyboard resizing did not expand the left pane');
     await page.locator('.desk-gear').click();
     await page.locator('#desk-theme').selectOption('light');
