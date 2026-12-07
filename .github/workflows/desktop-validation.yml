@@ -2,6 +2,8 @@ name: Desktop feature validation
 on:
   push:
     branches: [desktop-qa]
+  pull_request:
+    paths: ['desktop/**', 'web/**', 'tests/**', 'package*.json', 'build.cjs', '.github/workflows/desktop-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,7 +46,9 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - run: node desktop/verify-package.cjs
       - run: node desktop/smoke.cjs
+      - run: node desktop/compact-desk.cjs
       - run: node desktop/features.cjs
+      - run: node desktop/song-playlists.cjs
       - run: node desktop/desk-scrolling.cjs
       - name: Verify native church messages, shared files and scriptures
         run: node desktop/team.cjs

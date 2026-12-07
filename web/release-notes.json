@@ -1,10 +1,10 @@
 {
-  "version": "0.4.41",
+  "version": "0.4.42",
   "highlights": [
-    "Approved Concept 04 typography, colours, pane proportions and session cards",
-    "Canvas and All slides views, centred Prepare/Present modes and focus controls",
-    "Real inline slide inspector with font, size, notes and background swatches",
-    "Open background library and dedicated saved-song dialog",
-    "Sora slide templates render consistently in thumbnails, Preview and audience output"
+    "A simpler, roomier workspace with collapsible navigation and operator rails",
+    "Service categories and Assets in the left pane, with no separate local and online tabs",
+    "Edit slide text and fonts directly and set how many slides fit across All slides",
+    "Select and move multiple slides between presentations without changing the live slide",
+    "Open the audience display from the workspace and check or refocus it from the right rail"
   ]
 }
