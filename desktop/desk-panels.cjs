@@ -16,6 +16,16 @@ module.exports = async function (app, page) {
   });
   const monitors = () => page.evaluate(() => ['preview', 'live-preview'].map(id =>
     document.getElementById(id).getBoundingClientRect().toJSON()));
+  function assertStableMonitors(actual, expected, message) {
+    // Native window scaling and CSS grid calculations can round fractional pixels differently.
+    assert.equal(actual.length, expected.length, message);
+    for (let i = 0; i < expected.length; i++) {
+      for (const edge of ['left', 'top', 'right', 'bottom', 'width', 'height']) {
+        assert.ok(Math.abs(actual[i][edge] - expected[i][edge]) <= 0.5,
+          `${message}: monitor ${i + 1} ${edge} was ${expected[i][edge]}, now ${actual[i][edge]}`);
+      }
+    }
+  }
   for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 900, height: 650 }]) {
     await app.evaluate(({ BrowserWindow }, value) =>
       BrowserWindow.getAllWindows()[0].setContentSize(value.width, value.height), size);
@@ -34,7 +44,7 @@ module.exports = async function (app, page) {
 
     const before = await monitors();
     await page.locator('#editor').evaluate(element => { element.open = true; });
-    assert.deepEqual(await monitors(), before, 'Editing moved monitors');
+    assertStableMonitors(await monitors(), before, 'Editing moved monitors');
     await page.locator('#close-slide-editor').click();
 
     await app.evaluate(({ BrowserWindow }) => {
@@ -72,7 +82,7 @@ module.exports = async function (app, page) {
     await page.locator('#desk-reset').click();
     await page.locator('#desk-settings .asset-dialog-header button').click();
     await page.waitForTimeout(220);
-    assert.deepEqual(await monitors(), before, 'Reset did not restore the monitor layout');
+    assertStableMonitors(await monitors(), before, 'Reset did not restore the monitor layout');
   }
   console.log('PASS center-first panes, stable edit monitors, resizing, themes and reset at three native sizes');
 };
