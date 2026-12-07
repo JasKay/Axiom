@@ -162,7 +162,7 @@ test('compact Add group leaves slide actions off the canvas and reachable from a
   $('next-select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   assert.equal($('next-page-actions').hidden,true);assert.equal(d.activeElement,card);
   card.dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:160,clientY:200}));
-  assert.equal($('next-page-actions').hidden,false);$('next-move-pages').click();
+  assert.equal($('next-page-actions').hidden,false);assert.equal(d.querySelector('.premium-context').hidden,true,'only the workspace slide menu may open');$('next-move-pages').click();
   assert.equal($('next-page-actions').hidden,true);assert.ok($('next-page-move-dialog').open);
   assert.equal(w.eval('JSON.stringify(live)'),live);
  }finally{close();}
