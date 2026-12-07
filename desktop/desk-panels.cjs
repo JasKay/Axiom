@@ -44,8 +44,10 @@ module.exports = async function (app, page) {
 
     const before = await monitors();
     await page.locator('#editor').evaluate(element => { element.open = true; });
+    await page.locator('#desk-type-dialog[open]').waitFor({ state: 'visible' });
     assertStableMonitors(await monitors(), before, 'Editing moved monitors');
     await page.locator('#close-slide-editor').click();
+    await page.locator('#desk-type-dialog').waitFor({ state: 'hidden' });
 
     await app.evaluate(({ BrowserWindow }) => {
       const editor = BrowserWindow.getAllWindows()[0];
