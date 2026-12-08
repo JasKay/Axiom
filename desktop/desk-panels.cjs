@@ -17,11 +17,12 @@ module.exports = async function (app, page) {
   const monitors = () => page.evaluate(() => ['preview', 'live-preview'].map(id =>
     document.getElementById(id).getBoundingClientRect().toJSON()));
   function assertStableMonitors(actual, expected, message) {
-    // Native window scaling and CSS grid calculations can round fractional pixels differently.
+    // Native macOS window scaling can shift an individual grid edge ~1 CSS px.
+    // Keep the same small absolute limit for location and dimensions.
     assert.equal(actual.length, expected.length, message);
     for (let i = 0; i < expected.length; i++) {
       for (const edge of ['left', 'top', 'right', 'bottom', 'width', 'height']) {
-        assert.ok(Math.abs(actual[i][edge] - expected[i][edge]) <= 0.5,
+        assert.ok(Math.abs(actual[i][edge] - expected[i][edge]) <= 2,
           `${message}: monitor ${i + 1} ${edge} was ${expected[i][edge]}, now ${actual[i][edge]}`);
       }
     }
@@ -75,7 +76,13 @@ module.exports = async function (app, page) {
         size, savedLeft, newLeft: resized.savedLeft, ...await readKeyState()
       }));
     assert.equal(await selection(), beforeKey, 'Keyboard pane resize also changed the selected or live slide');
-    if (size.width === 1440) assert.ok(resized.left.width > left.width, 'Keyboard resizing did not expand the left pane');
+    // CI window managers can constrain a 1440px request to a smaller desktop.
+    // At narrow widths the CSS cap intentionally leaves the center in control.
+    assert.ok(resized.left.width >= left.width - 0.5, 'Widening must not shrink the left pane');
+    if (layout.width >= 1280) {
+      assert.ok(resized.left.width > left.width, 'Keyboard resizing did not expand the left pane: ' +
+        JSON.stringify({ requested: size.width, actual: layout.width, before: left.width, after: resized.left.width }));
+    }
     await page.locator('.desk-gear').click();
     await page.locator('#desk-theme').selectOption('light');
     assert.equal(await page.locator('body').getAttribute('data-desk-theme'), 'light');
