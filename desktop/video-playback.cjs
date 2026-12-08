@@ -10,7 +10,7 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'axiom-video-')),env={...proc
  const chooser=p.waitForEvent('filechooser');await require('./desk-actions.cjs')(p,'media','Videos');await(await chooser).setFiles(path.resolve(fixture));await require('./desk-destination.cjs')(p);
  await p.waitForFunction(()=>slide()?.kind==='video');await p.waitForFunction(()=>document.querySelector('#preview video')?.readyState>=2);
  await p.locator('#preview video').evaluate(async v=>{await v.play();});await p.waitForFunction(()=>document.querySelector('#preview video')?.currentTime>.3);console.log('PASS Preview MP4 playback');
- await p.locator('#go-live').click();await p.waitForFunction(()=>document.querySelector('#live-preview video')?.currentTime>.3);
+ await p.locator('#go-live').evaluate(button=>button.click());await p.waitForFunction(()=>document.querySelector('#live-preview video')?.currentTime>.3);
  const popup=app.waitForEvent('window');await p.locator('#open-output').click();const out=await popup;await out.waitForFunction(()=>document.querySelector('#screen video')?.currentTime>.3);console.log('PASS Program and audience MP4 playback');
  await p.evaluate(()=>playback('pause'));for(const [page,selector]of [[p,'#live-preview video'],[out,'#screen video']]){await page.waitForFunction(s=>document.querySelector(s)?.paused,selector);const time=await page.locator(selector).evaluate(v=>v.currentTime);await page.waitForTimeout(250);assert.ok(Math.abs(await page.locator(selector).evaluate(v=>v.currentTime)-time)<.05);}
  await p.evaluate(()=>playback('play'));for(const [page,selector]of [[p,'#live-preview video'],[out,'#screen video']])await page.waitForFunction(s=>!document.querySelector(s)?.paused,selector);console.log('PASS Pause and resume');

@@ -3,25 +3,31 @@
   if(!document.body.classList.contains('pro-studio'))return;
   const byId=id=>document.getElementById(id);
   const folderIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2.5 5.5h6l1.5 2h7.5v9h-15z M2.5 5.5v-2h6l1.5 2h7.5v2"/></svg>';
+  function serviceCategory(s){
+    if(s.archived)return 'Archive';
+    if(/\b(sunday|sun)\b/i.test(s.name))return 'Sunday';
+    if(/\b(mid[\s-]*week|monday|tuesday|wednesday|thursday|friday|mon|tue|wed|thu|fri)\b/i.test(s.name))return 'Midweek';
+    return 'Other services';
+  }
   function serviceTree(){
     const host=byId('service-tree'),current=service();
     const signature=JSON.stringify([current.id,current.activeDeckId,project.services.filter(s=>!window.AxiomProMode||AxiomProMode.visible(s)).map(s=>[s.id,s.name,s.archived,s.decks])]);
     if(host.dataset.signature===signature)return;
     const opened=new Map([...host.querySelectorAll('details[data-service-id]')].map(el=>[el.dataset.serviceId,el.open]));
+    const groupState=new Map([...host.querySelectorAll('[data-service-category]')].map(el=>[el.dataset.serviceCategory,el.open]));
     const changed=host.dataset.active!==current.id;
     host.dataset.signature=signature;host.dataset.active=current.id;host.replaceChildren();
-    for(const archived of [false,true]){
-      const services=project.services.filter(s=>!!s.archived===archived&&(!window.AxiomProMode||AxiomProMode.visible(s)));
+    for(const category of ['Sunday','Midweek','Other services','Archive']){
+      const services=project.services.filter(s=>serviceCategory(s)===category&&(!window.AxiomProMode||AxiomProMode.visible(s)));
       if(!services.length)continue;
-      const group=document.createElement('details');group.className='service-category '+(archived?'archived-services':'current-services');const groupLabel=document.createElement('summary');groupLabel.textContent=(archived?'Archive':'Current')+' ('+services.length+')';group.append(groupLabel);group.open=archived?!!current.archived:true;
+      const group=document.createElement('details');group.dataset.serviceCategory=category;group.className='service-category '+(category==='Archive'?'archived-services':'current-services');const groupLabel=document.createElement('summary');groupLabel.textContent=category;group.append(groupLabel);group.open=(changed&&serviceCategory(current)===category)||(groupState.get(category)??category!=='Archive');
 
       for(const s of services){
         const folder=document.createElement('details');folder.className='studio-service'+(s.id===current.id?' current':'');folder.dataset.serviceId=s.id;
         folder.open=s.id===current.id&&changed?true:(opened.get(s.id)??s.id===current.id);
         const summary=document.createElement('summary');summary.innerHTML=folderIcon;
-        const title=document.createElement('span');title.textContent=s.name;title.title=s.name;summary.append(title);if(!s.cloud){const local=document.createElement('span');local.className='tree-cloud';local.textContent='Local';summary.append(local);}
-        if(s.cloud){const cloud=document.createElement('span');cloud.className='tree-cloud';cloud.textContent='Shared';summary.append(cloud);}
-        summary.addEventListener('click',event=>{if(s.id!==service().id){event.preventDefault();switchPresentation(s.id);}});
+        const title=document.createElement('span');title.className='service-row-name';title.textContent=s.name;title.title=s.name;summary.append(title);
+        summary.addEventListener('click',event=>{if(s.id!==service().id){event.preventDefault();const focused=document.activeElement===summary;switchPresentation(s.id);if(focused)[...host.querySelectorAll('.studio-service')].find(el=>el.dataset.serviceId===s.id)?.firstElementChild.focus({preventScroll:true});}});
         folder.append(summary);
         const decks=document.createElement('div');decks.className='studio-decks';
         for(const deck of s.decks||[]){

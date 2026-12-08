@@ -8,5 +8,42 @@ function move(service,id,target){const from=service.entries.findIndex(e=>e.id===
 function moveEntry(project,sourceId,entryId,targetId,deckId){const source=project.services.find(s=>s.id===sourceId),target=project.services.find(s=>s.id===targetId);if(!source||!target)throw Error('Choose an available service');ensure(source);ensure(target);const entry=source.entries.find(e=>e.id===entryId);if(!entry||!target.decks.some(d=>d.id===deckId))throw Error('Choose an available presentation');if(source===target&&entry.deckId===deckId)return entry;if(source!==target&&target.entries.length>=3000)throw Error('This service is full');source.entries=source.entries.filter(e=>e.id!==entryId);entry.deckId=deckId;target.entries.push(entry);return entry;}
 function moveDeck(project,sourceId,deckId,targetId,uid){const source=project.services.find(s=>s.id===sourceId),target=project.services.find(s=>s.id===targetId);if(!source||!target)throw Error('Choose an available service');ensure(source);ensure(target);const deck=source.decks.find(d=>d.id===deckId);if(!deck)throw Error('Presentation not found');if(source===target)return deck;const content=source.entries.filter(e=>e.deckId===deckId);if(target.decks.length>=50||target.entries.length+content.length>3000)throw Error('The destination service is full');if(target.decks.some(d=>d.id===deckId))throw Error('This presentation already exists in that service');source.decks=source.decks.filter(d=>d.id!==deckId);source.entries=source.entries.filter(e=>e.deckId!==deckId);if(!source.decks.length)source.decks.push({id:uid(),name:'Main presentation'});if(source.activeDeckId===deckId)source.activeDeckId=source.decks[0].id;target.decks.push(deck);target.entries.push(...content);target.activeDeckId=deck.id;return deck;}
 function duplicateDeck(project,serviceId,deckId,uid){const service=project.services.find(s=>s.id===serviceId);if(!service)throw Error('Service not found');ensure(service);const original=service.decks.find(d=>d.id===deckId);if(!original)throw Error('Presentation not found');const source=entries(service,deckId),itemIds=[...new Set(source.map(e=>e.itemId))];if(service.decks.length>=50||service.entries.length+source.length>3000||project.library.length+itemIds.length>3000)throw Error('There is not enough space to duplicate this presentation');const items=itemIds.map(id=>{const item=project.library.find(i=>i.id===id);if(!item)throw Error('Presentation content is missing');return item;});const names=new Set(service.decks.map(d=>d.name));let number=1,name;do{const suffix=number===1?' (copy)':' (copy '+number+')';name=original.name.slice(0,100-suffix.length)+suffix;number++;}while(names.has(name));const deck={id:uid(),name},copies=new Map(items.map(item=>{const copy=JSON.parse(JSON.stringify(item));copy.id=uid();copy.slides.forEach(slide=>slide.id=uid());return [item.id,copy];})),newEntries=source.map(entry=>({...entry,id:uid(),deckId:deck.id,itemId:copies.get(entry.itemId).id}));project.library.push(...copies.values());service.decks.push(deck);service.entries.push(...newEntries);service.activeDeckId=deck.id;return deck;}
-const api={ensure,entries,create,attach,move,moveEntry,moveDeck,duplicateDeck};if(typeof module==='object'&&module.exports)module.exports=api;else root.AxiomPresentations=api;
+// A move appends sections in running order; shared library items are never split in place.
+function canMovePagesTo(source,target,deckId,fromDeckId){
+  return !!source&&!!target&&!target.archived&&(source===target||(!source.cloud&&!target.cloud))
+    &&(source!==target||deckId!==fromDeckId)&&target.decks?.some(d=>d.id===deckId)
+    &&(!source.cloud||(source.decks?.[0]?.id!==fromDeckId&&target.decks?.[0]?.id!==deckId));
+}
+function movePages(project,sourceId,fromDeckId,targetId,deckId,refs,uid){
+  const source=project.services.find(s=>s.id===sourceId),target=project.services.find(s=>s.id===targetId);
+  if(!source?.decks?.some(d=>d.id===fromDeckId)||!canMovePagesTo(source,target,deckId,fromDeckId))throw Error('Choose a different available presentation.');
+  if(!Array.isArray(refs)||!refs.length)throw Error('Select at least one page.');
+  const selected=new Map();
+  for(const {entryId,slideId} of refs){if(!selected.has(entryId))selected.set(entryId,new Set());selected.get(entryId).add(slideId);}
+  const byItem=new Map(project.library.map(i=>[i.id,i])),usage=new Map();
+  for(const service of project.services)for(const entry of service.entries)usage.set(entry.itemId,(usage.get(entry.itemId)||0)+1);
+  const playlistItems=new Set((project.playlists||[]).flatMap(p=>p.itemIds));
+  const plans=source.entries.filter(e=>selected.has(e.id)).map(entry=>{
+    const content=byItem.get(entry.itemId),ids=selected.get(entry.id),pages=content?.slides.filter(s=>ids.has(s.id))||[];
+    if(entry.deckId!==fromDeckId||pages.length!==ids.size)throw Error('Some selected pages are no longer available.');
+    return {entry,content,pages,remaining:content.slides.filter(s=>!ids.has(s.id)),shared:usage.get(content.id)>1||playlistItems.has(content.id)};
+  });
+  if(plans.length!==selected.size)throw Error('Some selected pages are no longer available.');
+  const newEntries=plans.filter(p=>p.remaining.length).length, extraItems=plans.reduce((n,p)=>n+(p.remaining.length?(p.shared?2:1):0),0);
+  if(target.entries.length+(source===target?newEntries:plans.length)>3000||project.library.length+extraItems>3000)throw Error('The destination presentation or content library is full.');
+  const copy=value=>JSON.parse(JSON.stringify(value)),remove=new Set(),added=[],library=[],splits=[];
+  for(const {entry,content,pages,remaining,shared} of plans){
+    if(!remaining.length){remove.add(entry.id);added.push({...entry,deckId});continue;}
+    const moved={...copy(content),id:uid(),slides:pages.map(s=>({...copy(s),id:uid()}))};
+    library.push(moved);added.push({...entry,id:uid(),itemId:moved.id,deckId});
+    if(shared){const rest={...copy(content),id:uid(),slides:remaining.map(copy)};library.push(rest);splits.push(()=>{entry.itemId=rest.id;});}
+    else splits.push(()=>{content.slides=remaining;});
+  }
+  for(const split of splits)split();
+  project.library.push(...library);
+  source.entries=source.entries.filter(e=>!remove.has(e.id));
+  target.entries.push(...added);
+  return added;
+}
+const api={ensure,entries,create,attach,move,moveEntry,moveDeck,duplicateDeck,canMovePagesTo,movePages};if(typeof module==='object'&&module.exports)module.exports=api;else root.AxiomPresentations=api;
 })(typeof window==='undefined'?globalThis:window);
