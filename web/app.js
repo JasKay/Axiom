@@ -54,12 +54,12 @@ function placePreviewTransport(){
 }
 new MutationObserver(placePreviewTransport).observe($('preview-label').parentNode,{childList:true});
 function renderEditorPreview(s){
- const stage=$('preview'),old=stage.querySelector('video');
+ const stage=$('preview'),old=stage.querySelector('video[data-slide-video]');
  const retain=s?.kind==='video'&&matchingPreview(s);
  if(!retain)previewCue=s?.kind==='video'?{serviceId:service().id,entryId:selectedEntry,slideId:s.id,src:s.src,start:0}:null;
  placePreviewTransport();
  renderSlide(stage,s,false,false,false,!!retain);
- const video=stage.querySelector('video');
+ const video=previewCue?stage.querySelector('video[data-slide-video]'):null;
  previewTransport.hidden=!video;
  if(!video)return;
  // UI scale is independent of the video frame, unlike native overlay controls.
