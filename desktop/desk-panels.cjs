@@ -46,11 +46,18 @@ module.exports = async function (app, page) {
     assert.ok(await page.locator('#next-service-switch').isVisible());
 
     const before = await monitors();
+    const onAir = await page.evaluate(() => JSON.stringify(live));
     await page.locator('#editor').evaluate(element => { element.open = true; });
     await page.locator('#desk-type-dialog[open]').waitFor({ state: 'visible' });
-    assertStableMonitors(await monitors(), before, 'Editing moved monitors');
+    assertStableMonitors((await monitors()).slice(0, 1), before.slice(0, 1), 'Editing moved the center preview');
+    assert.equal(await page.locator('#next-live-panel').isVisible(), false, 'Only Slide tools should be shown');
+    assert.equal(await page.locator('#go-live').isVisible(), true);
+    assert.equal(await page.evaluate(() => JSON.stringify(live)), onAir, 'Opening Slide tools changed Program');
     await page.locator('#close-slide-editor').click();
     await page.locator('#desk-type-dialog').waitFor({ state: 'hidden' });
+    await page.locator('#next-live-tab').click();
+    await page.locator('#live-preview').waitFor({ state: 'visible' });
+    assertStableMonitors(await monitors(), before, 'Returning to Live moved the monitors');
 
     await app.evaluate(({ BrowserWindow }) => {
       const editor = BrowserWindow.getAllWindows()[0];
