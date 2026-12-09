@@ -46,7 +46,7 @@ const fields=['edit-font-family','edit-font-weight','edit-font-style','edit-line
 function loadFonts(){if(!project)return;const s=slide();el('edit-font-family').value=s?.fontFamily||'DM Sans';el('edit-font-weight').value=String(s?.fontWeight||400);el('edit-font-style').value=s?.fontStyle||'normal';el('edit-line-height').value=s?.lineHeight||1.4;el('edit-letter-spacing').value=s?.letterSpacing||0;}
 window.addEventListener('axiom-project-change',()=>{loadFonts();if(dialog.open)refreshStage();});
 window.addEventListener('axiom-editor-change',loadFonts);
-for(const id of [...fields,'edit-text','edit-footer','edit-bg','edit-fg','edit-size','edit-align','edit-fit'])el(id).addEventListener('input',()=>{renderSlide(el('preview'),editorValue());refreshStage();});
+for(const id of [...fields,'edit-text','edit-footer','edit-bg','edit-fg','edit-size','edit-align','edit-fit'])el(id).addEventListener('input',()=>{renderEditorPreview(editorValue());refreshStage();});
 editor.addEventListener('toggle',()=>{if(editor.open){loadFonts();if(!dialog.open)dialog.showModal();refreshStage();}else if(dialog.open){dialog.close();drawEditor();}});
 dialog.addEventListener('cancel',()=>{editor.open=false;});dialog.addEventListener('close',()=>{if(!editor.open)drawEditor();});
 el('close-slide-editor').addEventListener('click',()=>{editor.open=false;});el('save-page').addEventListener('click',()=>{editor.open=false;});

@@ -1,10 +1,8 @@
 {
-  "version": "0.4.42",
+  "version": "0.4.43",
   "highlights": [
-    "A simpler, roomier workspace with collapsible navigation and operator rails",
-    "Service categories and Assets in the left pane, with no separate local and online tabs",
-    "Edit slide text and fonts directly and set how many slides fit across All slides",
-    "Select and move multiple slides between presentations without changing the live slide",
-    "Open the audience display from the workspace and check or refocus it from the right rail"
+    "Choose a video’s start point in Preview without changing the audience screen",
+    "Add a new song directly to the current presentation",
+    "Better slide fit and more readable text over backgrounds"
   ]
 }

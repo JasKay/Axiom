@@ -6,4 +6,11 @@ test('update checks report availability, tolerate an older website manifest and 
 
 test('new stable GitHub releases are detected independently of the homepage version',async()=>{let calls=0;const result=await checkRelease({currentVersion:'0.4.0',platform:'win32',arch:'x64',fetch:async url=>{calls++;assert.match(url,/api.github.com/);return {ok:true,json:async()=>({tag_name:'v0.5.0',draft:false,prerelease:false,assets:[{browser_download_url:'https://github.com/JasKay/Axiom/releases/download/v0.5.0/Axiom-0.5.0-win-x64.exe'}]})};}});assert.equal(calls,1);assert.equal(result.available,true);assert.equal(result.latestVersion,'0.5.0');});
 
-test('bundled desktop download links match the packaged app version',()=>{const version=require('../desktop/package.json').version,manifest=require('../desktop/app/downloads.json');assert.equal(manifest.version,version);assert.equal(manifest.files.length,3);for(const file of manifest.files)assert.ok(file.url.includes('/v'+version+'/Axiom-'+version+'-'));});
+test('bundled desktop download links match the packaged app version and available targets',()=>{
+ const version=require('../desktop/package.json').version,manifest=require('../desktop/app/downloads.json');
+ assert.equal(manifest.version,version);
+ const base='https://github.com/JasKay/Axiom/releases/download/v'+version+'/Axiom-'+version+'-';
+ assert.deepEqual(new Set(manifest.files.map(file=>file.url)),
+   new Set(['mac-arm64.dmg','mac-x64.dmg','win-x64.exe','win-x64.zip'].map(target=>base+target)));
+ assert.equal(manifest.files.length,4);
+});
