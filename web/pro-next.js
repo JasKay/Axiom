@@ -101,14 +101,14 @@ function cancelPageSelection(event){
   event.preventDefault();event.stopImmediatePropagation();
   selecting=false;picked=null;anchor=null;decorateSelection();
 }
-let actionSource=null,actionPoint=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
+let actionSource=null,actionPoint=null,actionScroll=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
 function closePageActions(restore=false){
   sequence.hidden=true;sectionActions.open=false;
   if(restore){
     const node=actionSource&&[...canvas.querySelectorAll('.slide-card,.desk-group-slides>button')].find(b=>target(b)?.key===actionSource);
     (node||canvas).focus({preventScroll:true});
   }
-  actionSource=null;actionPoint=null;
+  actionSource=null;actionPoint=null;actionScroll=null;
 }
 function clampPageActions(){
   if(sequence.hidden||!actionPoint)return;
@@ -132,10 +132,15 @@ function showPageActions(event,keyboard=false){
   actionPoint={x:keyboard?box.left+10:event.clientX,y:keyboard?box.bottom+4:event.clientY};
   clampPageActions();
   sequence.querySelector('button:not([disabled]):not([hidden])')?.focus({preventScroll:true});
+  actionScroll={left:canvas.scrollLeft,top:canvas.scrollTop};
 }
 canvas.addEventListener('contextmenu',showPageActions,true);
 canvas.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))showPageActions(e,true);},true);
-canvas.addEventListener('scroll',()=>{if(!sequence.hidden)closePageActions();},{passive:true});
+// An already-scrolled thumbnail can queue a scroll event just before its menu
+// opens. Only dismiss once the viewport actually moves away from that anchor.
+canvas.addEventListener('scroll',()=>{
+  if(!sequence.hidden&&actionScroll&&(Math.abs(canvas.scrollLeft-actionScroll.left)>.5||Math.abs(canvas.scrollTop-actionScroll.top)>.5))closePageActions();
+},{passive:true});
 document.addEventListener('pointerdown',e=>{if(!sequence.hidden&&!sequence.contains(e.target))closePageActions();},true);
 sequence.addEventListener('click',e=>{if(e.target.closest('button'))closePageActions(!document.querySelector('dialog[open]'));});
 sequence.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selecting||picked)cancelPageSelection(e);else{e.preventDefault();e.stopImmediatePropagation();}closePageActions(true);}});
