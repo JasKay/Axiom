@@ -1,25 +1,25 @@
 {
-  "version": "0.4.43",
+  "version": "0.4.44",
   "files": [
     {
       "label": "Mac · Apple Silicon",
       "detail": "M1, M2, M3, M4 and later · DMG",
-      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.43/Axiom-0.4.43-mac-arm64.dmg"
+      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.44/Axiom-0.4.44-mac-arm64.dmg"
     },
     {
       "label": "Mac · Intel",
       "detail": "Intel Macs · DMG",
-      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.43/Axiom-0.4.43-mac-x64.dmg"
+      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.44/Axiom-0.4.44-mac-x64.dmg"
     },
     {
       "label": "Windows · 64-bit",
       "detail": "Windows installer · 64-bit",
-      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.43/Axiom-0.4.43-win-x64.exe"
+      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.44/Axiom-0.4.44-win-x64.exe"
     },
     {
       "label": "Windows · Portable",
       "detail": "No installer · 64-bit ZIP",
-      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.43/Axiom-0.4.43-win-x64.zip"
+      "url": "https://github.com/JasKay/Axiom/releases/download/v0.4.44/Axiom-0.4.44-win-x64.zip"
     }
   ]
 }
