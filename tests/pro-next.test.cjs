@@ -6,23 +6,24 @@ test('native-engine batch deletion across sections can be undone without changin
 test('real motion metadata validates, persists and renders without a watermark',async()=>{const State=require('../web/state.js'),p=State.create();p.library[0].slides[0].motion='ribbons';assert.equal(State.validate(structuredClone(p)).library[0].slides[0].motion,'ribbons');p.library[0].slides[0].motion='untrusted';assert.throws(()=>State.validate(p),/motion/);const {w,d,close}=await open();try{w.eval("mutate(()=>{slide().motion='ribbons';});");assert.equal(d.querySelector('#preview').dataset.motion,'ribbons');d.querySelector('#go-live').click();assert.equal(d.querySelector('#live-preview').dataset.motion,'ribbons');assert.equal(d.querySelector('.slide-watermark'),null);}finally{close();}});
 test('quick Scripture uses actual edition data and records displayed text in the active service',async()=>{const {w,d,close}=await open();try{w.AxiomBibles.search=async version=>({translation:version,canPresent:true,verses:[{book:'John',chapter:3,verse:16,text:'Exact source fixture'}]});w.AxiomNext.openQuick();d.querySelector('#next-quick-query').value='joh 3 16';d.querySelector('#next-quick-query').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,20));assert.equal(w.eval('live.slide'),null);assert.equal(w.eval('slide().text'),'Exact source fixture');d.querySelector('#go-live').click();assert.equal(w.eval('service().shownScriptures[0].slide.text'),'Exact source fixture');assert.match(w.eval('service().shownScriptures[0].translation'),/KJV|WEB/);}finally{close();}});
 
-test('right rail shows one operator panel without taking the live monitor away',async()=>{
+test('the inspector shows exactly one tool and retains a reliable Go Live action',async()=>{
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
-  $('go-live').click();const before=w.eval('JSON.stringify(live)');
-  const rail=d.querySelector('.next-right-rail'),panels=d.querySelector('.next-right-panels');
-  assert.deepEqual([...rail.querySelectorAll('button[aria-controls]:not(#next-right-toggle)')].map(b=>b.ariaLabel),['Slide','Notes','Timer','Production']);
-  assert.equal($('next-slide-inspector').hidden,false);
-  $('next-timer').click();assert.equal($('premium-timer-panel').hidden,false);assert.equal($('next-slide-inspector').hidden,true);
-  assert.equal($('next-timer').getAttribute('aria-expanded'),'true');
-  $('next-production-tab').click();assert.ok(panels.contains($('next-production-record')));
-  assert.equal($('next-production-panel').hidden,false);assert.equal($('premium-timer-panel').hidden,true);
-  $('next-notes-tab').click();assert.equal($('next-production-panel').hidden,true);
+  const go=$('go-live');assert.ok(go.closest('.inspector'));assert.equal(go.hidden,false);
+  go.click();const before=w.eval('JSON.stringify(live)');
+  const panels=['premium-program-panel','next-slide-inspector','next-slide-notes','premium-timer-panel','next-production-panel'];
+  const controls=['next-live-tab','next-design-tab','next-notes-tab','next-timer','next-production-tab'];
+  const exposed=id=>{const p=$(id);return p&&!p.closest('[hidden]');};
+  for(const [index,id] of controls.entries()){
+   $(id).click();
+   assert.equal($(id).getAttribute('aria-expanded'),'true',id);
+   assert.deepEqual(panels.map(exposed),panels.map((_,i)=>i===index),id);
+   assert.equal(exposed('go-live'),true,id);
+   assert.equal(w.eval('JSON.stringify(live)'),before,id+' must not change Live');
+  }
+  $('next-design-tab').click();assert.ok(exposed('next-direct-route'));assert.ok(exposed('next-preview-route'));
   w.AxiomNext.mode('present');assert.equal($('next-slide-notes').readOnly,true);assert.equal($('next-design-tab').disabled,true);
-  $('next-direct-route').click();assert.equal($('premium-program-panel').parentElement.className,'next-operator-monitors');
-  assert.equal($('premium-program-panel').hidden,false);assert.equal(w.eval('JSON.stringify(live)'),before);
-  $('next-bible').click();assert.ok($('bible-dialog').open);assert.equal($('next-scripture-history').closest('dialog'),$('bible-dialog'));
-  $('next-scripture-history').click();assert.equal($('bible-dialog').open,false);assert.equal($('next-quick-dialog').open,true);
+  assert.equal(w.eval('JSON.stringify(live)'),before);
  }finally{close();}
 });
 
@@ -31,7 +32,19 @@ test('section actions remain reachable in Prepare and Present and use the real m
 test('approved inspector edits the real saved slide and notes privately, with Undo and explicit Go live',async()=>{const {w,d,close}=await open();try{d.getElementById('go-live').click();const onAir=w.eval('JSON.stringify(live)');const input=d.getElementById('next-slide-text');input.value='Prepared in the real inspector';input.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().text'),input.value);assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('next-notes-tab').click();const notes=d.getElementById('next-slide-notes');notes.value='Pause before this cue';notes.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().notes'),notes.value);w.eval('State.validate(structuredClone(project))');d.getElementById('next-undo').click();assert.notEqual(w.eval('slide().notes'),'Pause before this cue');assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('go-live').click();assert.equal(w.eval('live.slide.text'),'Prepared in the real inspector');}finally{close();}});
 test('Canvas, All slides, templates and sequence navigation use one production selection without broadcasting',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Second section',slides:[State.newSlide('Second section cue')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);});go();");const onAir=w.eval('JSON.stringify(live)');d.getElementById('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));d.getElementById('next-canvas-view').click();assert.equal(d.body.dataset.nextView,'canvas');d.querySelector('.next-preview-steps button:last-child').click();assert.equal(w.eval('slide().text'),'Second section cue');d.querySelector('[aria-label="Dawn background"]').click();assert.equal(w.eval('slide().design'),'dawn');assert.equal(w.eval('slide().fontFamily'),'Sora');assert.equal(w.eval('JSON.stringify(live)'),onAir);assert.equal(d.getElementById('next-service-switch').getAttribute('aria-label'),'Services');w.eval("setView('library')");assert.equal(d.getElementById('next-assets').getAttribute('aria-expanded'),'true');assert.equal(d.body.dataset.nextLibraryTab,'content');}finally{close();}});
 
-test('saved-song context actions stay inside the active library dialog and add real service content',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Saved song',contentType:'lyrics',slides:[State.newSlide('Saved chorus')]};project.library.push(content);project.playlists=[{id:State.uid(),name:'Songs',itemIds:[content.id]}];});");d.getElementById('next-songs').click();const before=w.eval('service().entries.length');d.querySelector('.premium-playlist-item').dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:100,clientY:100}));assert.equal(d.querySelector('.premium-context').closest('dialog').id,'next-songs-dialog');const add=[...d.querySelectorAll('.premium-context [role=menuitem]')].find(b=>b.textContent==='Add to slides');assert.ok(add);add.click();assert.equal(w.eval('service().entries.length'),before+1);d.getElementById('next-songs-close').click();assert.equal(d.querySelector('.premium-context').parentElement,d.body);}finally{close();}});
+test('the Songs shelf adds an independent copy to the open presentation without changing Live',async()=>{
+ const {w,d,close}=await open();try{
+  w.eval(`mutate(()=>{const content={id:State.uid(),title:'Saved song',contentType:'lyrics',slides:[State.lyricSlide('Saved chorus')]};project.library.push(content);project.playlists=[{id:State.uid(),name:'Songs',itemIds:[content.id]}];});go();`);
+  d.getElementById('next-songs').click();
+  const before=w.eval('service().entries.length'),program=w.eval('JSON.stringify(live)');
+  const add=d.querySelector('button[aria-label="Add Saved song to the presentation"]');
+  assert.ok(add&&!add.closest('[hidden]'));assert.ok(add.closest('#next-sidebar-panel'));add.click();
+  assert.equal(w.eval('service().entries.length'),before+1);
+  assert.equal(w.eval('slide().text'),'Saved chorus');
+  assert.notEqual(w.eval('item().id'),w.eval('project.playlists[0].itemIds[0]'));
+  assert.equal(w.eval('JSON.stringify(live)'),program);
+ }finally{close();}
+});
 
 test('focus opens a private full canvas and restores the previous workspace mode without changing output',async()=>{const {w,d,close}=await open();try{d.getElementById('go-live').click();const onAir=w.eval('JSON.stringify(live)');w.AxiomNext.mode('present');d.getElementById('next-focus').click();assert.equal(d.body.dataset.nextMode,'prepare');assert.equal(d.body.dataset.nextView,'canvas');assert.ok(d.body.classList.contains('next-focused'));d.getElementById('next-focus').click();assert.equal(d.body.dataset.nextMode,'present');assert.equal(w.eval('JSON.stringify(live)'),onAir);}finally{close();}});
 
@@ -39,16 +52,17 @@ test('focus opens a private full canvas and restores the previous workspace mode
 test('secondary actions stay in Settings and team messages have their own panel',async()=>{
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
-  assert.equal(d.querySelector('.app-header .desk-ai,.app-header .desk-theme-toggle,.app-header #next-focus,.sidebar #team-view'),null);
+  assert.equal(d.querySelector('.app-header .desk-ai,.app-header .desk-theme-toggle,.app-header #next-focus'),null);
   assert.equal(d.querySelector('.app-header :is(.desk-gear,#next-service-switch)'),null);
   assert.ok(d.querySelector('.next-sidebar-rail .desk-gear'));
-  d.querySelector('.desk-gear').click();assert.ok($('desk-settings').open);
-  assert.equal($('next-focus').closest('dialog'),$('desk-settings'));
+  d.querySelector('.desk-gear').click();assert.equal($('next-settings-panel').hidden,false);assert.ok(!$('desk-settings').open);
+  assert.ok($('next-settings-panel').contains($('next-focus')));
   assert.equal(d.querySelector('.desk-ai-settings summary').textContent,'Live Bible Find');
   const theme=$('desk-theme');theme.value='light';theme.dispatchEvent(new w.Event('change'));assert.equal(d.body.dataset.deskTheme,'light');
-  $('desk-settings').close();$('next-open-messages').click();assert.ok($('next-messages').open);assert.ok(!$('desk-settings').open);
-  assert.equal($('team-view').closest('dialog'),$('next-messages'));
-  $('next-close-messages').click();assert.ok(!$('next-messages').open);
+  $('next-open-messages').click();assert.equal($('next-messages').hidden,false);assert.equal($('next-settings-panel').hidden,true);
+  assert.ok($('next-messages').contains($('team-view')));assert.ok($('team-view').hidden);
+  assert.ok(!$('next-connect-church').closest('[hidden]'));
+  $('next-close-messages').click();assert.equal($('next-messages').hidden,true);
   assert.equal($('sermon-start').getAttribute('aria-pressed'),'false');
  }finally{close();}
 });
@@ -75,7 +89,7 @@ test('rail opens categorized services, cues existing presentations and leaves Li
    const s={id:State.uid(),name,entries:[]};AxiomPresentations.ensure(s);project.services.push(s);
   }});`);
   const rail=d.querySelector('.next-resources'),picker=$('next-service-picker'),trigger=$('next-service-switch');
-  assert.deepEqual([...rail.children].map(b=>b.ariaLabel),['Services','Songs','Bible','Messages','Assets','Settings']);
+  for(const name of ['Running Order','Services','Songs','Bible','Messages','Assets','Settings','Add'])assert.ok([...d.querySelectorAll('.next-sidebar-rail button')].some(b=>b.ariaLabel===name),name);
   assert.equal(picker.hidden,true);trigger.click();assert.equal(trigger.getAttribute('aria-expanded'),'true');
   assert.deepEqual([...picker.querySelectorAll('.service-category > summary')].map(e=>e.textContent),['Sunday','Midweek','Other services']);
   const sunday=picker.querySelector('[data-service-category=Sunday] .studio-service');
@@ -113,7 +127,7 @@ test('Media houses the real library inside the left pane without moving the canv
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
   const media=$('next-assets'),library=$('library-view'),sidebar=$('next-sidebar-panel');
-  assert.equal(d.querySelector('main #library-view'),null);assert.equal(library.parentElement,sidebar);
+  assert.equal(d.querySelector('main #library-view'),null);assert.ok(sidebar.contains(library));
   assert.equal(library.hidden,true);$('go-live').click();const before=w.eval('JSON.stringify(live)');
   $('next-sidebar-toggle').click();assert.equal(sidebar.hidden,true);
   media.click();assert.equal(media.getAttribute('aria-expanded'),'true');assert.equal(library.hidden,false);assert.equal(sidebar.hidden,false);
@@ -126,7 +140,7 @@ test('Media houses the real library inside the left pane without moving the canv
   $('next-media-close').click();assert.equal(sidebar.hidden,true);assert.equal(library.hidden,true);
   media.click();$('next-service-switch').click();assert.equal(library.hidden,true);assert.equal($('next-service-picker').hidden,false);
   $('next-services-back').click();media.click();w.AxiomNext.mode('present');
-  assert.equal(media.disabled,true);assert.equal(library.hidden,true);assert.equal(w.eval('JSON.stringify(live)'),before);
+  assert.equal(media.disabled,false);assert.equal(library.hidden,false);assert.equal(w.eval('JSON.stringify(live)'),before);
  }finally{close();}
 });
 
@@ -137,15 +151,16 @@ test('All Slides is a private view with Go live and Blackout reachable when the 
   assert.equal($('next-assets').ariaLabel,'Assets');
   w.eval(`mutate(()=>{const item={id:State.uid(),title:'A second section',slides:[State.newSlide('New cue')]};project.library.push(item);AxiomPresentations.attach(service(),item.id,State.uid);})`);
   $('go-live').click();const before=w.eval('JSON.stringify(live)');
-  $('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok($('go-live').closest('.next-grid-go'));
+  $('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok($('go-live').closest('.inspector'));
   $('next-sidebar-toggle').click();$('next-right-toggle').click();
   assert.ok(d.body.classList.contains('next-sidebar-collapsed'));assert.ok(d.body.classList.contains('next-right-collapsed'));
   assert.equal($('next-operator').hidden,true);assert.equal($('next-rail-blackout').hidden,false);
   d.querySelector('.desk-group-slides>button').click();assert.equal(w.eval('slide().text'),'New cue');assert.equal(w.eval('JSON.stringify(live)'),before);
-  $('go-live').click();assert.equal(w.eval('live.slide.text'),'New cue');
+  const collapsedGo=[...d.querySelectorAll('.next-right-rail button')].find(b=>/go live/i.test(b.ariaLabel||b.textContent));
+  assert.ok(collapsedGo&&!collapsedGo.hidden);collapsedGo.click();assert.equal(w.eval('live.slide.text'),'New cue');
   $('next-rail-blackout').click();assert.equal(w.eval('live.black'),true);
   $('next-right-toggle').click();assert.equal($('next-operator').hidden,false);
-  $('next-canvas-view').click();assert.ok($('go-live').closest('.next-preview-caption,.next-canvas-go'));
+  $('next-canvas-view').click();assert.ok($('go-live').closest('.inspector'));
  }finally{close();}
 });
 
@@ -153,7 +168,10 @@ test('compact Add group leaves slide actions off the canvas and reachable from a
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
   assert.equal(d.querySelector('main #next-page-actions'),null);assert.equal($('next-page-actions').hidden,true);
-  assert.deepEqual([...d.querySelectorAll('.next-add-group button')].map(b=>b.textContent),['Text','Media','Song','Scripture']);
+  assert.equal(d.querySelector('main .next-add-group'),null);
+  $('next-add').click();assert.equal($('next-add-panel').hidden,false);
+  for(const id of ['desk-add-text','desk-add-media','next-add-song','desk-add-bible'])assert.ok($('next-add-panel').contains($(id)),id);
+  $('next-add').click();
   assert.ok(d.querySelector('.next-grid-density').hidden);$('next-grid-view').click();assert.equal(d.querySelector('.next-grid-density').hidden,false);
   $('go-live').click();const live=w.eval('JSON.stringify(live)');
   const card=d.querySelector('.slide-card');
@@ -179,15 +197,15 @@ test('external display opens from the main action without broadcasting and Go li
   const external=$('open-output'),go=$('go-live'),popup={closed:false,focus(){this.refocused=true;}};
   let openedPath;w.open=(path)=>{openedPath=path;return popup;};
   assert.equal(d.querySelector('.app-header #open-output'),null);
-  assert.equal(external.ariaLabel,'Open external display');assert.equal(go.hidden,true);
-  assert.equal(external.closest('.next-canvas-go')!==null,true);
-  $('next-grid-view').click();assert.ok(external.closest('.next-grid-go'));
+  assert.equal(external.ariaLabel,'Open external display');assert.equal(go.hidden,false);
+  assert.ok(external.closest('.inspector'));
+  $('next-grid-view').click();assert.ok(external.closest('.inspector'));
   const before=w.eval('JSON.stringify(live)');
   external.click();assert.equal(openedPath,'output.html');assert.equal(go.hidden,false);
   assert.equal(w.eval('JSON.stringify(live)'),before);
   assert.equal(external.hidden,true);assert.equal($('next-external-status').hidden,false);
   $('next-external-status').click();assert.equal(popup.refocused,true);go.click();assert.notEqual(w.eval('JSON.stringify(live)'),before);
-  popup.closed=true;w.dispatchEvent(new w.Event('focus'));assert.equal(go.hidden,true);assert.equal(external.hidden,false);assert.equal($('next-external-status').hidden,true);assert.equal(external.ariaLabel,'Open external display');
+  popup.closed=true;w.dispatchEvent(new w.Event('focus'));assert.equal(go.hidden,false);assert.equal(external.hidden,false);assert.equal($('next-external-status').hidden,true);assert.equal(external.ariaLabel,'Open external display');
  }finally{close();}
 });
 
@@ -226,22 +244,23 @@ test('double-click and F2 edit each selected slide privately, including when the
  }finally{close();}
 });
 
-test('toolbar Add song previews generated lyrics in the active presentation, without going Live or leaving cancelled drafts',async()=>{
+test('sidebar Add Song places prepared lyrics on the current presentation without going Live',async()=>{
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
   $('go-live').click();const onAir=w.eval('JSON.stringify(live)'),oldDeck=w.eval('service().activeDeckId');
   w.eval(`mutate(()=>{const s=service(),deck={name:'Evening worship',id:State.uid()};s.decks.push(deck);s.activeDeckId=deck.id;});`);
   const destination=w.eval('service().activeDeckId'),before=w.eval('project.library.length');
-  const dialog=$('premium-new-song'),form=dialog.querySelector('form'),title=form.querySelector('input'),lyrics=form.querySelector('textarea'),submit=form.querySelector('button[type=submit]');
-  $('next-add-song').click();assert.equal(dialog.open,true);assert.match(dialog.textContent,/Adding to Evening worship/);assert.equal(d.activeElement,title);assert.equal(submit.disabled,true);
-  title.value='Draft';form.dispatchEvent(new w.Event('input',{bubbles:true}));dialog.querySelector('.premium-dialog-footer button').click();
-  assert.equal(dialog.open,false);assert.equal(w.eval('project.library.length'),before);
+  $('next-add').click();$('next-add-song').click();
+  const shelf=$('next-add-panel'),form=shelf.querySelector('form'),title=form.querySelector('input'),lyrics=form.querySelector('textarea'),submit=form.querySelector('button[type=submit]');
+  assert.ok(!form.closest('[hidden]'));assert.equal(d.activeElement,title);
+  title.value='Draft';form.querySelector('button[type=button]').click();assert.equal(w.eval('project.library.length'),before);
   $('next-add-song').click();assert.equal(title.value,'');
-  title.value='Test song';lyrics.value='One\nTwo\nThree\nFour\nFive\n\nChorus';lyrics.dispatchEvent(new w.Event('input',{bubbles:true}));
-  assert.equal(form.querySelector('[role=status]').textContent,'3 slides');assert.equal(submit.disabled,false);submit.click();
-  assert.equal(dialog.open,false);assert.equal($('premium-destination').open,false);assert.equal(w.eval('project.library.length'),before+1);
-  assert.equal(w.eval('item().title'),'Test song');assert.equal(w.eval('slide().text'),'One\nTwo\nThree\nFour');
-  assert.equal(w.eval('item().slides[2].text'),'Chorus');
+  title.value='Test song';lyrics.value='One\nTwo\nThree\nFour\nFive\n\nChorus';
+  lyrics.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(form.querySelector('[role=status]').textContent,'2 slides');form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+  await new Promise(r=>setTimeout(r,15));assert.equal(w.eval('project.library.length'),before+1);
+  assert.equal(w.eval('item().title'),'Test song');assert.equal(w.eval('slide().text'),'One\nTwo\nThree\nFour\nFive');
+  assert.equal(w.eval('slide().textLayout'),'lyrics');
+  assert.equal(w.eval('item().slides[1].text'),'Chorus');
   assert.equal(w.eval('service().entries.find(e=>e.id===selectedEntry).deckId'),destination);assert.notEqual(destination,oldDeck);
   assert.equal(w.eval('JSON.stringify(live)'),onAir);
   $('next-undo').click();assert.equal(w.eval('project.library.length'),before);assert.equal(w.eval('JSON.stringify(live)'),onAir);

@@ -1,6 +1,6 @@
 /* Streaming local recordings: desktop IPC or File System Access, never cloud storage. */
 (()=>{'use strict';if(window.AxiomDemo||document.body.classList.contains('output-body'))return;
-let dialog,recorder,capture,tracks=[],sink,queue=Promise.resolve(),sequence=0,failure,started,timer,usesCamera=false,stopping=false;
+let setup,recorder,capture,tracks=[],sink,queue=Promise.resolve(),sequence=0,failure,started,timer,usesCamera=false,stopping=false;
 const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;},active=()=>recorder&&recorder.state!=='inactive';
 async function allowed(){const church=window.AxiomProContext?.church;if(!church||window.AxiomProMode?.mode==='standalone')throw Error('Connect a paid Church Workspace to record a service.');const data=await window.AxiomBilling?.status(true);if(!data?.access)throw Error('Service recording requires an active Church Workspace subscription.');}
 function status(){const elapsed=Math.floor((Date.now()-started)/1000),label='Recording '+String(Math.floor(elapsed/60)).padStart(2,'0')+':'+String(elapsed%60).padStart(2,'0')+' · Stop & save';let b=document.getElementById('recording-status');if(!b){b=make('button');b.id='recording-status';b.type='button';b.className='recording-status';b.onclick=stop;document.querySelector('.studio-statusbar')?.prepend(b);}b.textContent=label;window.dispatchEvent(new Event('axiom-recording-change'));}
@@ -12,8 +12,26 @@ async function begin(source,input,computerAudio=false){const withCamera=source==
  }catch(e){tracks.forEach(t=>t.stop());tracks=[];capture?.release();capture=null;await sink.abort();sink=null;throw e;}}
 async function finish(){clearInterval(timer);await queue;tracks.forEach(t=>t.stop());tracks=[];capture?.release();capture=null;try{if(failure){await sink?.abort();throw failure;}const saved=await sink.finish();notice('Recording saved to your computer: '+saved.name);}catch(e){notice('Recording could not finish: '+e.message+'. Any partial desktop recording remains beside your selected file.');}finally{sink=null;recorder=null;stopping=false;document.getElementById('recording-status')?.remove();window.dispatchEvent(new Event('axiom-recording-change'));}}
 function stop(){if(!recorder||stopping)return;stopping=true;if(recorder.state!=='inactive')recorder.stop();}
-async function open(){if(active()){stop();return;}if(dialog?.open)return;dialog=make('dialog');dialog.className='camera-dialog';dialog.setAttribute('aria-labelledby','record-title');dialog.innerHTML='<div class="tour-header"><h2 id="record-title">Record service</h2><button type="button" class="icon-btn" aria-label="Close recording">×</button></div><p class="camera-intro">Saved directly to your computer. No upload and no cloud storage used.</p><label>Record<select id="record-source"><option value="program">Program video</option><option value="camera">Camera video</option><option value="audio">Audio only</option></select></label><label>Microphone or mixer input<select id="record-input"><option value="">System default input</option></select></label><p class="camera-intro">Program records your audience output, including slides and video. Camera records the selected camera. Choose a microphone or mixer for audio. Saves as WebM.</p><label id="record-computer-audio" hidden><span><input type="checkbox" id="record-sound" checked> Include Program audio</span></label><p id="record-feedback" role="status"></p><div class="camera-actions"><button type="button" class="button dark" id="record-start">Choose file & start recording</button></div>';
- const d=dialog;document.body.append(d);d.querySelector('.icon-btn').onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null;},{once:true});d.showModal();const feedback=d.querySelector('#record-feedback');try{await allowed();const devices=await navigator.mediaDevices.enumerateDevices();d.querySelector('#record-computer-audio').hidden=false;d.querySelector('#record-input').append(new Option('No microphone / mixer','none'),...devices.filter(x=>x.kind==='audioinput').map((x,i)=>new Option(x.label||'Audio input '+(i+1),x.deviceId)));}catch(e){feedback.textContent=e.message;d.querySelector('#record-start').disabled=true;}
- d.querySelector('#record-start').onclick=async e=>{e.currentTarget.disabled=true;try{if(await begin(d.querySelector('#record-source').value,d.querySelector('#record-input').value,d.querySelector('#record-sound').checked))d.close();}catch(e){feedback.textContent=e.name==='NotAllowedError'?'Microphone access was denied. Allow it in your system privacy settings.':e.message;}finally{if(d.isConnected)d.querySelector('#record-start').disabled=false;}};}
+async function open(host){
+ if(active()){stop();return;}
+ if(stopping||sink)return;
+ const inline=host instanceof HTMLElement;
+ if(setup?.node.isConnected){
+  if(!inline||setup.node.parentNode===host){setup.node.querySelector('#record-source').focus();return;}
+  setup.close();
+ }
+ const d=make(inline?'section':'dialog');d.className=inline?'next-record-form':'camera-dialog';d.setAttribute('aria-labelledby','record-title');
+ d.innerHTML='<div class="tour-header"><h2 id="record-title">Record service</h2><button type="button" class="icon-btn" aria-label="Close recording">×</button></div><label>Source<select id="record-source"><option value="program">Program video</option><option value="camera">Camera video</option><option value="audio">Audio only</option></select></label><label>Microphone or mixer<select id="record-input"><option value="">System default input</option></select></label><label id="record-computer-audio" hidden><span><input type="checkbox" id="record-sound" checked> Include Program audio</span></label><p id="record-feedback" role="status"></p><div class="camera-actions"><button type="button" class="button dark" id="record-start" disabled>Choose file &amp; start recording</button></div>';
+ const get=id=>d.querySelector('#'+id),feedback=get('record-feedback'),source=get('record-source'),start=get('record-start');
+ const dispose=()=>{d.remove();if(setup?.node===d)setup=null;};
+ const close=()=>inline?dispose():d.close();
+ setup={node:d,close};(inline?host:document.body).append(d);d.querySelector('.icon-btn').onclick=close;
+ if(!inline){d.addEventListener('close',dispose,{once:true});d.showModal();}
+ else source.focus();
+ const showAudio=()=>{get('record-computer-audio').hidden=source.value!=='program';};source.onchange=showAudio;
+ try{await allowed();const devices=await navigator.mediaDevices.enumerateDevices();if(!d.isConnected)return;get('record-input').append(new Option('No microphone / mixer','none'),...devices.filter(x=>x.kind==='audioinput').map((x,i)=>new Option(x.label||'Audio input '+(i+1),x.deviceId)));showAudio();start.disabled=false;}
+ catch(e){feedback.textContent=e.message;}
+ start.onclick=async()=>{start.disabled=true;feedback.textContent='';try{if(await begin(source.value,get('record-input').value,get('record-sound').checked))close();}catch(e){feedback.textContent=e.name==='NotAllowedError'?'Microphone access was denied. Allow it in your system privacy settings.':e.message;}finally{if(d.isConnected)start.disabled=false;}};
+}
 window.addEventListener('beforeunload',e=>{if(active()||sink){e.preventDefault();e.returnValue='Stop and save your recording before closing Axiom.';}});window.addEventListener('axiom-camera-stop',()=>{if(usesCamera)stop();});window.AxiomRecorder={open,stop,active};
 })();

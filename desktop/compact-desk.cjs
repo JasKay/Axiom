@@ -9,20 +9,20 @@ const compact=await p.evaluate(()=>{
  const layout=document.querySelector('.app-layout'),keys=['--desk-left','--desk-right'],saved=keys.map(key=>layout.style.getPropertyValue(key));
  layout.style.setProperty(keys[0],'320px');layout.style.setProperty(keys[1],'430px');
  const rect=el=>el.getBoundingClientRect().toJSON(),from=selector=>rect(document.querySelector(selector));
- const result={width:innerWidth,main:from('.app-layout>main'),inspector:from('.app-layout>.inspector'),addRow:from('.next-add-group'),preview:from('#preview'),
+ const result={width:innerWidth,main:from('.app-layout>main'),inspector:from('.app-layout>.inspector'),preview:from('#preview'),
   headers:['.axiom-brand','.workspace-product','.header-tools'].map(selector=>from('.app-header>'+selector)),
-  controls:[...document.querySelectorAll('.next-add-group>button')].map(rect)};
+  centerToolCount:document.querySelectorAll('main #next-add-panel, main #next-songs-dialog, main #next-bible-panel').length};
  keys.forEach((key,i)=>layout.style.setProperty(key,saved[i]));return result;
 });
 assert.ok(compact.main.width>=360&&compact.inspector.right<=compact.width+1,JSON.stringify(compact));
 assert.ok(compact.headers.every((item,index)=>!index||compact.headers[index-1].right<=item.left+1),JSON.stringify(compact.headers));
-assert.ok(compact.controls.every(item=>item.left>=compact.addRow.left&&item.right<=compact.addRow.right+1),JSON.stringify(compact));
+assert.equal(compact.centerToolCount,0);
 assert.ok(compact.preview.width>=120,JSON.stringify(compact.preview));
 console.log('PASS compact desktop keeps chrome in bounds even with oversized saved panes');
-await p.evaluate(()=>AxiomNext.mode('prepare'));const live=await p.evaluate(()=>JSON.stringify(live));await p.locator('.desk-group-slides>button').first().click();assert.equal(await p.evaluate(()=>JSON.stringify(live)),live);await p.locator('#next-direct-route').click();await p.locator('.desk-group-slides>button').first().click();assert.equal(await p.evaluate(()=>JSON.stringify(live)),live,'Prepare must stay private');await p.locator('#next-grid-view').click();await p.locator('.desk-group-slides>button').first().click();await p.waitForFunction(()=>live.slide?.text===slide()?.text);await p.locator('#next-preview-route').click();await p.locator('#next-canvas-view').click();console.log('PASS explicit Direct Live applies in All Slides and Canvas remains private');
+await p.evaluate(()=>AxiomNext.mode('prepare'));const live=await p.evaluate(()=>JSON.stringify(live));await p.locator('.desk-group-slides>button').first().click();assert.equal(await p.evaluate(()=>JSON.stringify(live)),live);await p.locator('#next-design-tab').click();await p.locator('#next-direct-route').click();await p.locator('.desk-group-slides>button').first().click();assert.equal(await p.evaluate(()=>JSON.stringify(live)),live,'Prepare must stay private');await p.locator('#next-grid-view').click();await p.locator('.desk-group-slides>button').first().click();await p.waitForFunction(()=>live.slide?.text===slide()?.text);await p.locator('#next-preview-route').click();await p.locator('#next-canvas-view').click();console.log('PASS explicit Direct Live applies in All Slides and Canvas remains private');
 const entries=await p.evaluate(()=>service().entries.length),onAir=await p.evaluate(()=>JSON.stringify(live));await p.locator('.slide-card').first().click({button:'right'});await p.locator('#next-select').click();await p.locator('.desk-group-slides>button').first().click();assert.ok(await p.evaluate(()=>AxiomNext.picked.size>=2));await p.locator('.desk-canvas button[aria-pressed=true].next-picked').last().click({button:'right'});await p.locator('#next-delete').click();assert.ok(await p.evaluate(n=>service().entries.length<n,entries));assert.equal(await p.evaluate(()=>JSON.stringify(live)),onAir);await p.locator('.desk-canvas').press('Shift+F10');await p.locator('#next-undo').click();assert.equal(await p.evaluate(()=>service().entries.length),entries);console.log('PASS batch delete across sections and real Undo preserve Live');
 await p.evaluate(()=>AxiomNext.mode('prepare'));await p.locator('#next-assets').click();await p.locator('#next-library-backgrounds').click();await p.getByRole('button',{name:'Apply Velvet ribbons motion background',exact:true}).click();assert.equal(await p.evaluate(()=>slide().motion),'ribbons');await p.locator('#go-live').evaluate(button=>button.click());assert.equal(await p.locator('#live-preview').getAttribute('data-motion'),'ribbons');await p.evaluate(()=>State.validate(structuredClone(project)));console.log('PASS motion background renders from persisted native slide data');
-await p.locator('#next-bible').click();await p.locator('#next-quick-scripture').click();await p.locator('#next-quick-edition').selectOption('WEB');await p.locator('#next-quick-query').fill('joh 3 16');await p.locator('#next-quick-query').press('Space');await p.locator('#next-quick-query').press('Space');await p.waitForFunction(()=>live.slide?.footer==='John 3:16 · WEB');assert.equal(await p.evaluate(()=>service().shownScriptures[0].slide.text),await p.evaluate(()=>live.slide.text));console.log('PASS double-space abbreviated Scripture and per-service displayed history');
+await p.locator('#next-bible').click();await p.locator('#next-bible-panel summary').filter({hasText:'Shortcuts'}).click();await p.locator('#next-quick-scripture').click();await p.locator('#next-quick-edition').selectOption('WEB');await p.locator('#next-quick-query').fill('joh 3 16');await p.locator('#next-quick-query').press('Space');await p.locator('#next-quick-query').press('Space');await p.waitForFunction(()=>live.slide?.footer==='John 3:16 · WEB');assert.equal(await p.evaluate(()=>service().shownScriptures[0].slide.text),await p.evaluate(()=>live.slide.text));console.log('PASS double-space abbreviated Scripture and per-service displayed history');
 const scripture=await p.evaluate(()=>JSON.stringify(live));await p.locator('#next-timer').click();assert.ok(await p.locator('#premium-timer-panel').isVisible());await p.locator('#desk-clock-duration').fill('2');await p.locator('#desk-clock-duration').dispatchEvent('change');assert.equal(await p.evaluate(()=>AxiomDeskClock.read().seconds),120);await p.locator('#desk-clock-toggle').click();await p.waitForTimeout(1100);assert.ok(await p.evaluate(()=>AxiomDeskClock.read().seconds<120));await p.locator('#next-timer').click();assert.equal(await p.evaluate(()=>JSON.stringify(live)),scripture);console.log('PASS service timer does not change Live');
 await p.locator('#next-sidebar-toggle').click();assert.ok(await p.locator('body').evaluate(e=>e.classList.contains('next-sidebar-collapsed')));await p.locator('#next-grid-view').click();await p.locator('#next-slides-per-row').evaluate(e=>{e.value='4';e.dispatchEvent(new Event('input',{bubbles:true}));});await p.reload();await p.waitForFunction(()=>window.AxiomNext&&typeof project!=='undefined'&&project);assert.ok(await p.locator('body').evaluate(e=>e.classList.contains('next-sidebar-collapsed')));assert.equal(await p.locator('#next-slides-per-row').inputValue(),'4');console.log('PASS collapse and global thumbnail preference persist after restart');
 
@@ -34,21 +34,38 @@ await p.locator('#next-service-switch').click();
 assert.ok(await p.getByRole('region',{name:'Service categories'}).isVisible());
 await p.keyboard.press('Escape');
 assert.ok(!(await p.getByRole('region',{name:'Service categories'}).isVisible()));
-for(const [launch,dialog,close] of [['#next-songs','#next-songs-dialog','#next-songs-close'],['#next-open-messages','#next-messages','#next-close-messages'],['.desk-gear','#desk-settings',null]]){
- await p.locator(launch).click();await p.locator(dialog).waitFor({state:'visible'});
- if(close)await p.locator(close).click();else await p.keyboard.press('Escape');
- await p.locator(dialog).waitFor({state:'hidden'});
+for(const [launch,section] of [['#next-songs','#next-songs-dialog'],['#next-bible','#next-bible-panel'],['#next-open-messages','#next-messages'],['.desk-gear','#next-settings-panel'],['#next-add','#next-add-panel']]){
+ await p.locator(launch).click();const shelf=p.locator(section);await shelf.waitFor({state:'visible'});
+ assert.ok(await shelf.evaluate(e=>!!e.closest('#next-sidebar-panel')&&!e.closest('dialog[open]')),section);
+ assert.equal(await p.locator('dialog[open]').count(),0,section);
+ await p.keyboard.press('Escape');await shelf.waitFor({state:'hidden'});
 }
+const beforeOrder=await p.evaluate(()=>service().entries.map(e=>e.id)),onAirBeforeOrder=await p.evaluate(()=>JSON.stringify(live));
+if(!(await p.locator('#next-running-panel').isVisible()))await p.locator('#next-running-order').click();
+const order=p.locator('#next-running-panel .next-running-item');
+assert.ok(await order.count()>=2);
+const selected=await order.last().getAttribute('data-entry-id');
+await order.last().click();assert.equal(await p.evaluate(()=>selectedEntry),selected);
+await order.first().dragTo(order.last());
+await p.waitForFunction(before=>JSON.stringify(service().entries.map(e=>e.id))!==JSON.stringify(before),beforeOrder);
+assert.equal(await p.evaluate(()=>JSON.stringify(live)),onAirBeforeOrder);
 await p.locator('#next-assets').click();
 assert.ok(await p.locator('.sidebar #library-view').isVisible());
 await p.locator('#next-assets').click();
 await p.locator('#next-production-tab').click();
 await p.locator('#next-production-panel').waitFor({state:'visible'});
-for(const id of ['video','stream','record'])assert.ok(await p.locator('#next-production-'+id).isVisible());
+assert.ok(await p.locator('#next-production-record').isVisible());
+assert.ok(await p.getByRole('heading',{name:'Live stream',exact:true}).isVisible());
+assert.ok(await p.locator('#broadcast-source').isVisible());
+assert.ok(!(await p.locator('#premium-program-panel').isVisible()));
+assert.ok(await p.locator('#go-live').isVisible());
 await p.locator('#next-notes-tab').click();
+assert.ok(!(await p.locator('#next-production-panel').isVisible()));
+assert.ok(!(await p.locator('#premium-program-panel').isVisible()));
 await p.getByRole('textbox',{name:'Slide notes',exact:true}).fill('Private operator note');
 assert.equal(await p.evaluate(()=>slide().notes),'Private operator note');
 await p.locator('#next-grid-view').click();
+await p.locator('#next-live-tab').click();
 const windowOpen=app.waitForEvent('window');
 await p.getByRole('button',{name:'Open external display',exact:true}).click();
 const audience=await windowOpen;
@@ -73,6 +90,7 @@ assert.ok(await p.locator('#next-external-status').isVisible());
 await p.locator('#next-rail-blackout').click();
 await audience.waitForFunction(()=>document.getElementById('screen').style.background==='rgb(0, 0, 0)');
 await audience.close();
+await p.locator('#next-right-toggle').click();
 await p.getByRole('button',{name:'Open external display',exact:true}).waitFor({state:'visible'});
 console.log('PASS workspace icons, private text and font edits, and external display lifecycle');
 }finally{if(app)await app.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:5});}})().catch(e=>{console.error(e);process.exitCode=1;});

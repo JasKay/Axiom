@@ -107,9 +107,17 @@
 .sermon-hero{padding:22px 24px;margin-bottom:18px}.sermon-hero .eyebrow{margin-bottom:10px}.sermon-listener{padding:20px;margin-bottom:16px}#sermon-transcript{min-height:42px;max-height:110px;margin:16px 0}.sermon-manual{padding:16px 20px;margin:0 0 22px}.sermon-manual summary{margin-bottom:0;font-size:12px}.sermon-manual[open] summary{margin-bottom:16px}.sermon-manual textarea{font-size:14px;text-transform:none}.sermon-manual label{font-size:11px;text-transform:none;letter-spacing:0}.sermon-manual .button-row{margin-top:12px}
 
 /* Video cueing is an operator-only control, outside the 16:9 slide frame. */
-.preview-video-transport{display:flex;align-items:center;gap:5px;min-width:0;flex:1;color:var(--ink,#252432)}
+.preview-video-transport{display:flex;align-items:center;gap:4px;min-width:0;flex:1;color:var(--ink,#252432)}
 .preview-video-transport[hidden]{display:none!important}
-.preview-video-transport button{width:25px;min-width:25px;padding:3px!important}
-.preview-video-transport input[type=range]{width:0;min-width:36px;flex:1;margin:0;padding:0;accent-color:var(--accent,#7060d5)}
-.preview-video-transport output{font-size:11px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.preview-video-transport:not([hidden]) + #preview-label{display:none!important}
+.preview-video-transport button{flex:none;display:grid;place-items:center;width:26px;min-width:26px;min-height:26px;padding:3px!important;font:600 11px/1 Inter,system-ui,sans-serif}
+.preview-video-transport .preview-play{color:var(--accent,#7060d5)}
+.preview-video-transport input[type=range]{width:0;min-width:38px;height:26px;flex:1;margin:0;padding:0;accent-color:var(--accent,#7060d5);cursor:pointer}
+.preview-video-transport input[type=range]:disabled{cursor:default}
+.preview-video-transport output{font:500 10px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.preview-video-transport:not([hidden]) + #preview-label,
+body.axiom-workspace.pro-studio.operator-desk.pro-next .preview-monitor .preview-video-transport:not([hidden]) + #preview-label{display:none!important}
+
+/* Authored text keeps its line breaks in Preview, thumbnails, and the audience frame. */
+.stage .slide-text[data-text-layout]{box-sizing:border-box;padding:0;max-width:90%;width:84%;white-space:pre-wrap;}
+.stage .slide-text[data-text-layout="paragraph"]{text-wrap:pretty;}
+.stage .slide-text[data-text-layout="lyrics"]{width:88%;}

@@ -47,7 +47,7 @@ function loadFonts(){if(!project)return;const s=slide();el('edit-font-family').v
 window.addEventListener('axiom-project-change',()=>{loadFonts();if(dialog.open)refreshStage();});
 window.addEventListener('axiom-editor-change',loadFonts);
 for(const id of [...fields,'edit-text','edit-footer','edit-bg','edit-fg','edit-size','edit-align','edit-fit'])el(id).addEventListener('input',()=>{renderEditorPreview(editorValue());refreshStage();});
-editor.addEventListener('toggle',()=>{if(editor.open){loadFonts();if(!dialog.open)dialog.showModal();refreshStage();}else if(dialog.open){dialog.close();drawEditor();}});
+editor.addEventListener('toggle',()=>{if(editor.open){loadFonts();if(!dialog.open){if(dialog.classList.contains('next-inline-formatting')){if(typeof dialog.show==='function')dialog.show();else dialog.open=true;}else dialog.showModal();}refreshStage();}else if(dialog.open){dialog.close();drawEditor();}});
 dialog.addEventListener('cancel',()=>{editor.open=false;});dialog.addEventListener('close',()=>{if(!editor.open)drawEditor();});
 el('close-slide-editor').addEventListener('click',()=>{editor.open=false;});el('save-page').addEventListener('click',()=>{editor.open=false;});
 // New content is routed through the destination chooser before editing.
