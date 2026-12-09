@@ -1,0 +1,115 @@
+/* Every left tool shares one restrained sheet, irrespective of its content. */
+body.pro-next .next-sidebar-panel {
+  --sidebar-font: Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --sidebar-space: 8px;
+  font-family: var(--sidebar-font);
+}
+body.pro-next .next-sidebar-panel .sidebar-tool {
+  display:flex; flex-direction:column; flex:1 1 auto; width:100%; height:auto;
+  min-width:0; min-height:0; overflow:hidden; margin:0; padding:0;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-tool[hidden],
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-tool [hidden] {
+  display:none!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-panel-heading {
+  display:flex!important; align-items:center; gap:4px; flex:0 0 34px;
+  min-height:34px!important; height:34px!important; width:100%;
+  margin:0!important; padding:0 2px!important;
+  position:sticky; top:0; z-index:2; background:var(--base)!important;
+  border-bottom:1px solid var(--line)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-panel-heading h2,
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next-service-picker .sidebar-panel-heading h2,
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #library-view #next-media-title {
+  margin:0 auto 0 0!important; font:600 14px/1.25 var(--sidebar-font)!important;
+  color:var(--ink)!important; letter-spacing:0!important; text-transform:none!important;
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+body.pro-next .next-sidebar-panel .sidebar-panel-heading h2 svg {display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-panel-heading button {
+  flex-shrink:0; min-width:24px!important; width:24px!important; min-height:25px!important;
+  height:25px!important; padding:0!important; font-size:14px!important;
+}
+body.pro-next .next-sidebar-panel .sidebar-panel-heading :is(button,[role=button]):last-child{
+  margin-inline-start:auto;
+}
+body.pro-next .next-sidebar-panel .sidebar-body {
+  display:grid; align-content:start; gap:var(--sidebar-space); min-width:0; min-height:0; flex:1 1 auto;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:var(--sidebar-space) 2px;
+  font:400 12px/1.45 var(--sidebar-font); color:var(--ink);
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-body :is(input:not([type=checkbox]),select,textarea) {
+  width:100%; max-width:100%!important; min-width:0!important; margin:0!important;
+  min-height:32px; box-sizing:border-box;
+  font:400 12px/1.4 var(--sidebar-font)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-body :is(button,label,summary) {
+  font:500 12px/1.4 var(--sidebar-font)!important; text-transform:none;
+  letter-spacing:0!important; min-width:0;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-body button {
+  min-height:32px; max-width:100%; text-overflow:ellipsis; overflow:hidden;
+  white-space:normal; padding:5px 7px;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-body .sidebar-empty {
+  font:400 11px/1.45 var(--sidebar-font); color:var(--muted); margin:0 0 2px;
+}
+body.pro-next .next-sidebar-panel .sidebar-tool .next-running {padding-block:6px;}
+body.pro-next .next-sidebar-panel .next-running-grip {font-style:normal; cursor:grab; color:var(--muted); font-size:13px;}
+body.pro-next .next-sidebar-panel .next-running-item.sidebar-drop-target {box-shadow:inset 0 0 0 1px var(--accent)!important;}
+body.pro-next .next-sidebar-panel .sidebar-song-list {display:grid; gap:3px;}
+body.pro-next .next-sidebar-panel .sidebar-song-row {display:grid; grid-template-columns:minmax(0,1fr) 29px; align-items:center; gap:4px;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-song-row .sidebar-saved-song {
+  width:100%; max-width:100%; min-width:0; white-space:nowrap; text-align:left;
+  display:block; text-overflow:ellipsis; overflow:hidden;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-song-row .sidebar-icon {padding:0!important;}
+body.pro-next .next-sidebar-panel .sidebar-field {display:grid; gap:4px;}
+body.pro-next .next-sidebar-panel :is(.sidebar-add-menu,.sidebar-compose) {display:grid; gap:8px;}
+body.pro-next .next-sidebar-panel .sidebar-compose textarea {resize:vertical; min-height:95px;}
+body.pro-next .next-sidebar-panel .sidebar-compose-actions {display:flex; align-items:flex-start; gap:5px; flex-wrap:wrap;}
+body.pro-next .next-sidebar-panel .sidebar-form-error {font-size:11px; color:var(--danger,#f28585); margin:0;}
+body.pro-next .next-sidebar-panel .sidebar-bible #bible-view {display:grid; gap:7px; min-width:0;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible :is(#bible-status,#translation-status) {display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible :is(#bible-attribution,#bible-hint) {color:var(--muted); font:400 10px/1.45 var(--sidebar-font); margin:0;}
+body.pro-next .next-sidebar-panel .sidebar-bible #bible-attribution:empty{display:none;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible :is(.translation-strip,.translation-strip label,.search-line) {display:grid; min-width:0; width:100%; margin:0; gap:5px;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible #bible-results {width:100%; min-width:0; max-height:none;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible .verse {align-items:start; gap:5px; overflow-wrap:anywhere;}
+body.pro-next .next-sidebar-panel .sidebar-bible .asset-advanced {padding:4px 3px;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #team-view {width:100%!important; min-width:0!important; min-height:0!important; display:grid; gap:7px; margin:0!important; padding:0!important; border:0!important;}
+body.pro-next .next-sidebar-panel .sidebar-messages :is(.pro-team-picker,.team-chat,#pro-messages,.axiom-team-composer) {width:100%; min-width:0; overflow-wrap:anywhere;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-messages .team-chat {padding:0!important;}
+body.pro-next .next-sidebar-panel .sidebar-messages .chat-context {display:none;}
+body.pro-next .next-sidebar-panel .sidebar-messages .axiom-team-composer button {min-width:27px!important; width:27px; padding:2px!important;}
+body.pro-next .next-sidebar-panel .sidebar-settings :is(label,#desk-account,#desk-updates) {display:grid; min-width:0; gap:5px; margin:0;}
+body.pro-next .next-sidebar-panel .sidebar-settings h3 {color:var(--muted); font:600 11px/1.3 var(--sidebar-font); margin:8px 0 0;}
+body.pro-next .next-sidebar-panel .sidebar-settings .next-settings-actions {display:grid; margin:0; min-width:0;}
+body.pro-next .next-sidebar-panel .sidebar-settings .workspace-picker :is(button,select) {max-width:100%!important; min-width:0!important;}
+body.pro-next .next-sidebar-panel .sidebar-settings .desk-ai-settings {padding:4px 2px; min-width:0;}
+body.pro-next .next-sidebar-panel .sidebar-settings .desk-ai-settings .desk-tabs {display:flex; margin:0;}
+body.pro-next .next-sidebar-panel .sidebar-settings .desk-theme-toggle[hidden] {display:none!important;}
+body.pro-next .next-sidebar-panel #library-view :is(.next-template-card,.library-card) {border:1px solid var(--line)!important;}
+body.pro-next .next-sidebar-panel #library-view :is(.next-template-card,.library-card):hover {border-color:var(--accent)!important;}
+@media(max-width:899px){
+  body.pro-next .next-sidebar-panel .sidebar-body {max-height:38dvh;}
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-song-manager .desk-playlists{min-height:0!important;padding:4px 0!important;}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #library-view{border:0!important;}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #team-view[hidden]{display:none!important;}
+
+body.pro-next .next-sidebar-panel .sidebar-verse {display:grid; gap:3px; border-bottom:1px solid var(--line); padding:3px 0 6px;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-verse>button {justify-self:end; min-height:24px; padding:2px 5px; font-size:11px!important;}
+
+body.pro-next .next-sidebar-panel .sidebar-add-menu:not(.sidebar-media)>button{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+  padding-inline:9px;border:1px solid var(--line);border-radius:6px;
+}
+body.pro-next .next-sidebar-panel .sidebar-add-menu:not(.sidebar-media)>button::after{
+  content:'';width:5px;height:5px;margin-inline-end:3px;
+  border-block-start:1px solid currentColor;border-inline-end:1px solid currentColor;
+  transform:rotate(45deg);opacity:.6;
+}

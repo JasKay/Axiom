@@ -3,6 +3,11 @@ const assert=require('node:assert/strict');
 module.exports=async(app,p)=>{const popup=app.waitForEvent('window');await p.locator('#open-output').click();const out=await popup;try{
  const liveBefore=await p.evaluate(()=>JSON.stringify(live)),cue=p.getByRole('slider',{name:'Preview video start time'});
  await p.waitForFunction(()=>document.querySelector('#preview video')?.readyState>=2);
+ const forward=p.getByRole('button',{name:'Skip forward 5 seconds'}),backward=p.getByRole('button',{name:'Skip back 5 seconds'});
+ await forward.click();assert.equal(Number(await cue.inputValue()),5);
+ await backward.click();assert.equal(Number(await cue.inputValue()),0);
+ await cue.focus();await cue.press('ArrowRight');assert.equal(Number(await cue.inputValue()),1);
+ await cue.press('Home');assert.equal(Number(await cue.inputValue()),0);
  const rect=await cue.boundingBox();assert.ok(rect&&rect.width>=36,'Preview timeline is visible');
  await p.mouse.move(rect.x+5,rect.y+rect.height/2);await p.mouse.down();
  await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2,{steps:10});await p.mouse.up();

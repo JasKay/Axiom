@@ -1,8 +1,8 @@
 {
-  "version": "0.4.43",
+  "version": "0.4.44",
   "highlights": [
-    "Choose a video’s start point in Preview without changing the audience screen",
-    "Add a new song directly to the current presentation",
-    "Better slide fit and more readable text over backgrounds"
+    "A compact left panel for Running Order, Songs, Bible, Messages, Assets, Settings, and Add",
+    "One right-hand tool at a time and a clear Go Live action",
+    "More readable text and lyrics with clearer video playback controls"
   ]
 }

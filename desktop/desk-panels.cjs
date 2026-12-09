@@ -91,7 +91,7 @@ module.exports = async function (app, page) {
     await page.locator('#desk-theme').selectOption('dark');
     assert.equal(await page.locator('body').getAttribute('data-desk-theme'), 'dark');
     await page.locator('#desk-reset').click();
-    await page.locator('#desk-settings .asset-dialog-header button').click();
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(220);
     assertStableMonitors(await monitors(), before, 'Reset did not restore the monitor layout');
   }

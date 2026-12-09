@@ -13,7 +13,7 @@ channel.onmessage=e=>{if(e.data.type==='playback-status')$('playback-status').te
 function go(){if(!slide())return;const videoStart=slide().kind==='video'?previewVideoStart():0;window.AxiomScriptureDesk?.clearActive();const draft=editorValue(),title=$('edit-item-title').value.trim();if(JSON.stringify(draft)!==JSON.stringify(slide())||(title&&title!==item().title))mutate(()=>{item().slides[page]=draft;if(title)item().title=title;});live={slide:clone(slide()),black:false,clearText:false,videoStart,revision:State.uid()};liveCursor={serviceId:service().id,deckId:service().activeDeckId,entryId:selectedEntry,slideId:slide().id,page};send();}
 function advance(delta){if(window.AxiomScriptureDesk?.advance(delta))return;if(!liveCursor)return;let source=project.services.find(s=>s.id===liveCursor.serviceId);if(!source?.entries.some(e=>e.id===liveCursor.entryId)){const moved=project.services.find(s=>s.entries.some(e=>e.id===liveCursor.entryId));if(moved){source=moved;liveCursor.serviceId=moved.id;liveCursor.deckId=moved.entries.find(e=>e.id===liveCursor.entryId).deckId;}}if(!source)return notice('The live service was removed. Select another page and Go Live.');const pages=State.pages(project,{...source,entries:AxiomPresentations.entries(source,liveCursor.deckId)});const current=pages.findIndex(p=>p.entryId===liveCursor.entryId&&p.slideId===liveCursor.slideId);if(current<0)return notice('The live page was removed. Select another page and Go Live.');const next=pages[Math.max(0,Math.min(pages.length-1,current+delta))];if(!next)return;liveCursor={serviceId:source.id,deckId:liveCursor.deckId,entryId:next.entryId,slideId:next.slideId,page:next.index};live={slide:clone(next.slide),black:false,clearText:false,revision:State.uid()};send();}
 function playback(action){channel.postMessage({type:'playback',action});const video=$('live-preview').querySelector('video');if(video){video.loop=loop;if(action==='pause')video.pause();if(action==='restart')video.currentTime=0;if(action==='play'||action==='restart')video.play().catch(()=>notice('Open the live screen to play this video.'));}}
-async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
+async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(options.target){const dest=service();if(dest.id!==options.target.serviceId||dest.activeDeckId!==options.target.deckId||dest.archived)throw Error('The presentation changed. Open the destination and try again.');if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');let result;mutate(()=>{const item={id:State.uid(),title,...(options.lyrics?{contentType:'lyrics'}:{}),slides:slides.map(s=>({...s,id:s.id||State.uid()}))};const entry=AxiomPresentations.attach(dest,item.id,State.uid,dest.activeDeckId);project.library.push(item);selectedEntry=entry.id;page=0;view='service';result={itemId:item.id,entryId:entry.id};});return result;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
 function openAsset(name){const dialog=$(name+'-dialog');if(!dialog.open)dialog.showModal();window.dispatchEvent(new CustomEvent('axiom-asset-open',{detail:name}));if(name==='bible')$('bible-query').focus();}
 function setView(next){if($('services-dialog')?.open)$('services-dialog').close();if(['bible','backgrounds'].includes(next)){openAsset(next);return;}if(next==='updates')next='service';view=next;document.body.dataset.proView=next;draw();window.dispatchEvent(new CustomEvent('axiom-view-change',{detail:next}));}
 function draw(){if(!project)return;document.body.dataset.proView=view;const s=AxiomPresentations.ensure(service());drawPresentationFolders();drawDeckControls();if(window.AxiomScriptures){const refs=AxiomScriptures.references(project,s),host=$('pro-scriptures');host.hidden=!refs.length;host.textContent=refs.length?'Scripture · '+refs.join(' · '):'';}$('services').replaceChildren();for(const entry of project.services){const option=document.createElement('option');option.value=entry.id;option.textContent=entry.name;$('services').append(option);}$('services').value=s.id;$('service-name').value=s.name;
@@ -37,8 +37,10 @@ let previewCue=null;
 const previewTransport=document.createElement('div');
 previewTransport.className='preview-video-transport';
 previewTransport.hidden=true;
-previewTransport.innerHTML='<button type="button" aria-label="Play video preview">▶</button><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview video start time" disabled><output aria-hidden="true">0:00</output>';
-const [previewPlay,previewSeek,previewTime]=previewTransport.children;
+previewTransport.setAttribute('role','group');
+previewTransport.setAttribute('aria-label','Video playback in Preview');
+previewTransport.innerHTML='<button class="preview-play" type="button" aria-label="Play video preview">▶</button><button class="preview-skip" type="button" aria-label="Skip back 5 seconds" title="Skip back 5 seconds">−5</button><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview video start time" title="Drag to set the start time for Go Live" disabled><button class="preview-skip" type="button" aria-label="Skip forward 5 seconds" title="Skip forward 5 seconds">+5</button><output aria-hidden="true">Start 0:00</output>';
+const [previewPlay,previewBack,previewSeek,previewNext,previewTime]=previewTransport.children;
 function cueTime(seconds){
  const whole=Math.floor(seconds);
  return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
@@ -70,27 +72,40 @@ function renderEditorPreview(s){
   const name=video.paused?'Play video preview':'Pause video preview';
   previewPlay.textContent=video.paused?'▶':'Ⅱ';previewPlay.title=name;previewPlay.setAttribute('aria-label',name);
  };
+ const updateCue=()=>{
+  previewSeek.value=String(cue.start);
+  const duration=Number.isFinite(video.duration)&&video.duration>0?' / '+cueTime(video.duration):'';
+  previewTime.value='Start '+cueTime(cue.start)+duration;
+  previewSeek.setAttribute('aria-valuetext','Start at '+cueTime(cue.start));
+ };
  const updateDuration=()=>{
   const available=Number.isFinite(video.duration)&&video.duration>0;
-  previewPlay.disabled=!available;previewSeek.disabled=!available;
-  if(!available)return;
-  previewSeek.max=String(video.duration);
- };
- const updateCue=()=>{
-  previewSeek.value=String(previewCue.start);
-  previewTime.value=cueTime(previewCue.start);
-  previewSeek.setAttribute('aria-valuetext','Start at '+cueTime(previewCue.start));
- };
- previewPlay.onclick=()=>{if(video.paused){if(video.ended)video.currentTime=previewCue.start;video.play().catch(()=>{});}else video.pause();};
- previewSeek.oninput=()=>{
-  video.pause();
-  previewCue.start=Math.min(Number(previewSeek.value),Math.max(0,video.duration-.05));
-  video.currentTime=previewCue.start;
+  for(const control of [previewPlay,previewBack,previewSeek,previewNext])control.disabled=!available;
+  if(available)previewSeek.max=String(video.duration);
   updateCue();
  };
- for(const event of ['play','pause','ended'])video.addEventListener(event,()=>{if(video.isConnected)updatePlay();});
- for(const event of ['loadedmetadata','durationchange','error'])video.addEventListener(event,()=>{if(previewCue===cue)updateDuration();});
- updatePlay();updateDuration();updateCue();
+ const seekTo=time=>{
+  if(previewCue!==cue||previewSeek.disabled||!Number.isFinite(time))return;
+  video.pause();
+  cue.start=Math.max(0,Math.min(time,Math.max(0,video.duration-.05)));
+  video.currentTime=cue.start;
+  updateCue();
+ };
+ previewPlay.onclick=()=>{if(video.paused){if(video.ended)video.currentTime=cue.start;video.play().catch(()=>{});}else video.pause();};
+ previewBack.onclick=()=>seekTo(video.currentTime-5);
+ previewNext.onclick=()=>seekTo(video.currentTime+5);
+ previewSeek.oninput=()=>seekTo(Number(previewSeek.value));
+ previewSeek.onkeydown=e=>{
+  const step=e.shiftKey?5:1;
+  const targets={ArrowLeft:cue.start-step,ArrowDown:cue.start-step,ArrowRight:cue.start+step,ArrowUp:cue.start+step,Home:0,End:video.duration};
+  if(!Object.hasOwn(targets,e.key))return;
+  e.preventDefault();
+  seekTo(targets[e.key]);
+ };
+ for(const event of ['play','pause','ended'])video.addEventListener(event,()=>{if(video.isConnected&&previewCue===cue)updatePlay();});
+ for(const event of ['loadedmetadata','durationchange'])video.addEventListener(event,()=>{if(previewCue===cue)updateDuration();});
+ video.addEventListener('error',()=>{if(previewCue===cue)previewTransport.hidden=true;});
+ updatePlay();updateDuration();
 }
 function drawEditor(){const s=slide();renderEditorPreview(s);$('edit-item-title').value=item()?.title||'';$('edit-title').value=s?.title||'';$('edit-text').value=s?.text||'';$('edit-footer').value=s?.footer||'';$('edit-bg').value=/^#[0-9a-f]{6}$/i.test(s?.bg)?s.bg:'#122039';$('edit-fg').value=/^#[0-9a-f]{6}$/i.test(s?.fg)?s.fg:'#ffffff';const size=Number(s?.font||44),sizePicker=$('edit-size');if(![...sizePicker.options].some(o=>Number(o.value)===size))sizePicker.add(new Option(String(size),String(size)));sizePicker.value=String(size);$('edit-align').value=s?.align||'center';$('edit-fit').value=s?.fit||'contain';window.dispatchEvent(new Event('axiom-editor-change'));}
 function editorValue(){if(!slide())return null;return {...slide(),title:$('edit-title').value.trim()||'Page '+(page+1),text:$('edit-text').value,footer:$('edit-footer').value,bg:slide()?.bg?.startsWith('linear-gradient(')&&$('edit-bg').value==='#122039'?slide().bg:$('edit-bg').value,fg:$('edit-fg').value,font:+$('edit-size').value,fontFamily:$('edit-font-family')?.value||slide().fontFamily||'DM Sans',fontWeight:+($('edit-font-weight')?.value||slide().fontWeight||400),fontStyle:$('edit-font-style')?.value||slide().fontStyle||'normal',lineHeight:Math.max(1,Math.min(2.5,+($('edit-line-height')?.value||slide().lineHeight||1.4))),letterSpacing:Math.max(-2,Math.min(10,+($('edit-letter-spacing')?.value||0))),align:$('edit-align').value,fit:$('edit-fit').value,...(window.AxiomTextPosition?AxiomTextPosition():{})};}
@@ -104,16 +119,17 @@ $('new-service').onclick=()=>createQuickService();
 $('rename-service').onclick=()=>{const name=$('service-name').value.trim();if(name)mutate(()=>service().name=name);};
 $('copy-service').onclick=()=>mutate(()=>{const s={...clone(service()),id:State.uid(),name:service().name+' (copy)',entries:service().entries.map(e=>({...clone(e),id:State.uid(),status:'draft'}))};delete s.cloud;s.archived=false;project.services.push(s);project.activeServiceId=s.id;selectedEntry=null;page=0;});
 $('delete-service').onclick=()=>deleteLocalService(service().id);
-$('new-page').onclick=async()=>{const added=await addItem(State.nextName('New page',project.library.map(i=>i.title)),[State.newSlide()]);if(added?.entryId)window.AxiomPremium?.openEditor();else if(added?.itemId)window.AxiomPremium?.editContent(added.itemId);};$('add-slide').onclick=()=>{if(!item())return;mutate(()=>{item().slides.push(State.newSlide());page=item().slides.length-1;});};
+$('new-page').onclick=async()=>{const added=await addItem(State.nextName('New page',project.library.map(i=>i.title)),[State.newTextSlide()]);if(added?.entryId)window.AxiomPremium?.openEditor();else if(added?.itemId)window.AxiomPremium?.editContent(added.itemId);};$('add-slide').onclick=()=>{if(!item())return;mutate(()=>{item().slides.push(State.newSlide());page=item().slides.length-1;});};
 $('duplicate-slide').onclick=()=>{if(slide())mutate(()=>{item().slides.splice(page+1,0,{...clone(slide()),id:State.uid()});page++;});};$('delete-slide').onclick=()=>{if(!slide())return;mutate(()=>{AxiomCuration.deleteSlide(project,service().id,selectedEntry,slide().id,State.uid);});};
 for(const [id,delta]of [['slide-up',-1],['slide-down',1]])$(id).onclick=()=>{if(selectedPageIds().length>1)return shiftSelectedPages(delta);if(item()&&page+delta>=0&&page+delta<item().slides.length)mutate(()=>{State.move(item().slides,page,page+delta);page+=delta;});};
 $('duplicate-item').onclick=()=>{if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
-$('new-lyrics').onclick=()=>$('lyrics-dialog').showModal();$('create-lyrics').onclick=async()=>{const texts=Model.lyricSlides($('lyrics-text').value);if(!texts.length)return notice('Enter some lyrics or text.');const added=await addItem($('lyrics-title').value.trim()||'Untitled song',texts.map((t,i)=>({...State.newSlide(t),title:'Page '+(i+1)})),{lyrics:true});if(added===null)return;$('lyrics-dialog').close();$('lyrics-title').value='';$('lyrics-text').value='';};
+$('new-lyrics').onclick=()=>$('lyrics-dialog').showModal();$('create-lyrics').onclick=async()=>{const texts=Model.lyricSlides($('lyrics-text').value);if(!texts.length)return notice('Enter some lyrics or text.');const added=await addItem($('lyrics-title').value.trim()||'Untitled song',texts.map((t,i)=>({...State.lyricSlide(t),title:'Page '+(i+1)})),{lyrics:true});if(added===null)return;$('lyrics-dialog').close();$('lyrics-title').value='';$('lyrics-text').value='';};
 function pick(accept,multiple=false){return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept=accept;input.multiple=multiple;input.onchange=()=>resolve([...input.files]);input.oncancel=()=>resolve([]);input.click();});}
 const readData=(file,type=MediaFiles.type(file))=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read '+file.name));r.readAsDataURL(type?file.slice(0,file.size,type):file);});
-async function importMedia(kind,replace=false){const files=await pick(kind==='video'?'video/*':kind==='image'?'image/*':'image/*,video/*',!replace);for(const f of files){if(!window.desktopShell?.importMedia&&f.size>100*1024*1024)throw Error('Use the desktop app for local files larger than 100 MB.');const type=MediaFiles.type(f),actual=type.startsWith('video/')?'video':type.startsWith('image/')?'image':null;if(!actual)throw Error('Choose an image or video file');const local=window.desktopShell?.importMedia?await desktopShell.importMedia(f):null;if(!local&&f.size>100*1024*1024)throw Error('Choose this file from your computer to import it locally.');const src=local?.src||await readData(f,type);if(actual==='image'){const image=new Image();image.src=src;try{await image.decode();}catch{throw Error('This image format could not be opened. Use JPG, PNG or WebP.');}}if(replace&&slide()){mutate(()=>{item().slides[page]={...slide(),kind:actual,src,title:f.name};});}else await addItem(f.name,[{...State.newSlide(''),kind:actual,src,title:f.name,bg:'#000'}]);}}
+async function importMedia(kind,replace=false,options={}){const files=await pick(kind==='video'?'video/*':kind==='image'?'image/*':'image/*,video/*',!replace);for(const f of files){if(!window.desktopShell?.importMedia&&f.size>100*1024*1024)throw Error('Use the desktop app for local files larger than 100 MB.');const type=MediaFiles.type(f),actual=type.startsWith('video/')?'video':type.startsWith('image/')?'image':null;if(!actual)throw Error('Choose an image or video file');const local=window.desktopShell?.importMedia?await desktopShell.importMedia(f):null;if(!local&&f.size>100*1024*1024)throw Error('Choose this file from your computer to import it locally.');const src=local?.src||await readData(f,type);if(actual==='image'){const image=new Image();image.src=src;try{await image.decode();}catch{throw Error('This image format could not be opened. Use JPG, PNG or WebP.');}}if(replace&&slide()){mutate(()=>{item().slides[page]={...slide(),kind:actual,src,title:f.name};});}else await addItem(f.name,[{...State.newSlide(''),kind:actual,src,title:f.name,bg:'#000'}],options);}return files.length;}
 $('import-images').onclick=()=>run(()=>importMedia('image'));$('import-videos').onclick=()=>run(()=>importMedia('video'));$('replace-media').onclick=()=>run(()=>importMedia('any',true));
-$('import-documents').onclick=()=>run(async()=>{const [file]=await pick('.pdf,.pptx');if(!file)return;if(file.size>60*1024*1024)throw Error('Import documents below 60 MB');$('progress-dialog').showModal();try{const {importDocument}=await import('./documents.js');const slides=await importDocument(file,(percent,message)=>{$('import-progress').value=percent;$('progress-detail').textContent=message;});const added=await addItem(file.name,slides);if(added===null)return;notice(file.name.toLowerCase().endsWith('.pptx')?'PowerPoint imported as still pages. Check the result before presenting.':view==='library'?'PDF pages added to your content library.':'PDF pages added to your presentation.');}finally{$('progress-dialog').close();}});
+async function importSlideDocument(options={}){const [file]=await pick('.pdf,.pptx');if(!file)return null;if(file.size>60*1024*1024)throw Error('Import documents below 60 MB');const progress=$('progress-dialog');if(!options.onProgress)progress.showModal();try{const {importDocument}=await import('./documents.js');const slides=await importDocument(file,options.onProgress||((percent,message)=>{$('import-progress').value=percent;$('progress-detail').textContent=message;}));const added=await addItem(file.name,slides,options);if(added===null)return null;notice(file.name.toLowerCase().endsWith('.pptx')?'PowerPoint imported as still pages. Check the result before presenting.':view==='library'?'PDF pages added to your content library.':'PDF pages added to your presentation.');return true;}finally{if(progress.open&&!options.onProgress)progress.close();}}
+$('import-documents').onclick=()=>run(()=>importSlideDocument());
 function localBible(){const version=$('bible-version').value;return (project.bibles||[]).find(b=>b.translation.toUpperCase()===version)||(project.bible&&project.bible.translation.toUpperCase()===version?project.bible:null);}
 function drawTranslation(){
  if(!project)return;
@@ -141,7 +157,7 @@ $('search-bible').onclick=()=>run(async()=>{
   found=result.verses;foundTranslation=result.translation;foundCanPresent=result.canPresent!==false;window.AxiomScriptureDesk?.remember(found,foundTranslation,query,foundCanPresent);
   $('bible-results').replaceChildren();$('bible-attribution').textContent=result.copyright||'';
   $('translation-status').textContent=local||result.offline?'Available offline':'Online lookup';
-  for(const [index,v]of found.entries()){const row=document.createElement('label');row.className='verse';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.index=index;const text=document.createElement('span');const ref=document.createElement('strong');ref.textContent=v.reference||`${v.book} ${v.chapter}:${v.verse}`;text.append(ref,document.createTextNode('  '+v.text));if(window.AxiomScriptureDesk){text.tabIndex=0;text.setAttribute('role','button');text.setAttribute('aria-label','Go Live '+ref.textContent);text.onclick=()=>AxiomScriptureDesk.presentVerse(index);text.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();AxiomScriptureDesk.presentVerse(index);}};}row.append(check,text);$('bible-results').append(row);}
+  for(const [index,v]of found.entries()){const row=document.createElement('label');row.className='verse';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.index=index;const text=document.createElement('span');const ref=document.createElement('strong');ref.textContent=v.reference||`${v.book} ${v.chapter}:${v.verse}`;text.append(ref,document.createTextNode('  '+v.text));if(window.AxiomScriptureDesk&&$('next-bible-panel')){const result=document.createElement('div');result.className='sidebar-verse';const liveButton=document.createElement('button');liveButton.type='button';liveButton.textContent='Go Live';liveButton.ariaLabel='Go Live '+ref.textContent;liveButton.disabled=!foundCanPresent;liveButton.onclick=()=>AxiomScriptureDesk.presentVerse(index);row.append(check,text);result.append(row,liveButton);$('bible-results').append(result);}else{if(window.AxiomScriptureDesk){text.tabIndex=0;text.setAttribute('role','button');text.setAttribute('aria-label','Go Live '+ref.textContent);text.onclick=()=>AxiomScriptureDesk.presentVerse(index);text.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();AxiomScriptureDesk.presentVerse(index);}};}row.append(check,text);$('bible-results').append(row);}}
   $('add-bible').disabled=!found.length||!foundCanPresent;
   if(!found.length)notice('No matching passage. Try a full book name and reference.');
   if(!foundCanPresent)$('bible-hint').textContent='Licensed search preview. Presentation and offline permissions must be configured before adding slides.';
@@ -149,7 +165,8 @@ $('search-bible').onclick=()=>run(async()=>{
  }finally{if(stamp===bibleSearchRevision){$('search-bible').disabled=false;$('search-bible').textContent='Search';}}
 });
 $('bible-query').onkeydown=e=>{if(e.key==='Enter')$('search-bible').click();};
-$('add-bible').onclick=async()=>{if(!foundCanPresent)return;const selected=[...$('bible-results').querySelectorAll('input:checked')].map(c=>found[+c.dataset.index]);if(!selected.length)return notice('Select at least one verse.');const added=await addItem($('bible-query').value.trim(),selected.map(v=>State.scriptureSlide(v,foundTranslation)));if(added===null)return;$('bible-dialog').close();};
+function addBiblePassage(){return run(async()=>{if(!foundCanPresent)return;const selected=[...$('bible-results').querySelectorAll('input:checked')].map(c=>found[+c.dataset.index]);if(!selected.length)return notice('Select at least one verse.');const options=$('bible-view').closest('#next-bible-panel')?{target:{serviceId:service().id,deckId:service().activeDeckId}}:{};const added=await addItem($('bible-query').value.trim(),selected.map(v=>State.scriptureSlide(v,foundTranslation)),options);if(added===null)return;if($('bible-dialog').open)$('bible-dialog').close();});}
+$('add-bible').onclick=addBiblePassage;
 $('go-live').onclick=go;$('next').onclick=()=>advance(1);$('previous').onclick=()=>advance(-1);$('blackout').onclick=()=>{live.black=!live.black;send();};$('clear-text').onclick=()=>{live.clearText=!live.clearText;send();$('clear-text').textContent=live.clearText?'Restore text':'Clear text';};
 for(const action of ['play','pause','restart'])$(action).onclick=()=>playback(action);
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',muted);playback('mute-'+(muted?'on':'off'));};$('loop').onclick=()=>{loop=!loop;$('loop').textContent=loop?'Loop on':'Loop off';$('loop').setAttribute('aria-pressed',loop);playback('loop-'+(loop?'on':'off'));};
@@ -191,7 +208,7 @@ function drawLibraryTargets(){const requested=view==='library'?($('library-servi
 $('library-service-target').onchange=()=>{libraryTarget=$('library-service-target').value;$('library-deck-target').replaceChildren();drawLibrary();};$('library-deck-target').onchange=()=>drawLibrary();
 $('library-new-deck').onclick=()=>createQuickDeck(project.services.find(s=>s.id===$('library-service-target').value)||service());
 for(const [id,target]of [['library-images','import-images'],['library-videos','import-videos'],['library-documents','import-documents']])$(id).onclick=()=>$(target).click();
-$('library-text').onclick=()=>addItem('New text',[State.newSlide('')]);
+$('library-text').onclick=()=>addItem('New text',[State.newTextSlide()]);
 
 window.AxiomHasLiveOutput=()=>!!(outputWindow&&!outputWindow.closed);
 
