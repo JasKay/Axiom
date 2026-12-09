@@ -153,7 +153,7 @@ test('compact Add group leaves slide actions off the canvas and reachable from a
  const {w,d,close}=await open();const $=id=>d.getElementById(id);
  try{
   assert.equal(d.querySelector('main #next-page-actions'),null);assert.equal($('next-page-actions').hidden,true);
-  assert.deepEqual([...d.querySelectorAll('.next-add-group button')].map(b=>b.textContent),['Text','Media','Songs','Scripture']);
+  assert.deepEqual([...d.querySelectorAll('.next-add-group button')].map(b=>b.textContent),['Text','Media','Song','Scripture']);
   assert.ok(d.querySelector('.next-grid-density').hidden);$('next-grid-view').click();assert.equal(d.querySelector('.next-grid-density').hidden,false);
   $('go-live').click();const live=w.eval('JSON.stringify(live)');
   const card=d.querySelector('.slide-card');
@@ -162,7 +162,12 @@ test('compact Add group leaves slide actions off the canvas and reachable from a
   $('next-select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   assert.equal($('next-page-actions').hidden,true);assert.equal(d.activeElement,card);
   card.dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:160,clientY:200}));
-  assert.equal($('next-page-actions').hidden,false);assert.equal(d.querySelector('.premium-context').hidden,true,'only the workspace slide menu may open');$('next-move-pages').click();
+  assert.equal($('next-page-actions').hidden,false);assert.equal(d.querySelector('.premium-context').hidden,true,'only the workspace slide menu may open');
+  const canvas=d.querySelector('.desk-canvas');canvas.dispatchEvent(new w.Event('scroll'));
+  assert.equal($('next-page-actions').hidden,false,'a queued same-position scroll must not close the menu');
+  canvas.scrollLeft=20;canvas.dispatchEvent(new w.Event('scroll'));assert.equal($('next-page-actions').hidden,true);
+  card.dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:160,clientY:200}));
+  $('next-move-pages').click();
   assert.equal($('next-page-actions').hidden,true);assert.ok($('next-page-move-dialog').open);
   assert.equal(w.eval('JSON.stringify(live)'),live);
  }finally{close();}
@@ -218,5 +223,47 @@ test('double-click and F2 edit each selected slide privately, including when the
   assert.equal(w.eval('JSON.stringify(live)'),before);
   assert.equal(w.eval("project.library.find(i=>i.title==='Songs').slides[0].text"),'Updated song');
   assert.equal(w.eval("project.library.find(i=>i.title==='Songs').slides[0].fontFamily"),'Georgia');
+ }finally{close();}
+});
+
+test('toolbar Add song previews generated lyrics in the active presentation, without going Live or leaving cancelled drafts',async()=>{
+ const {w,d,close}=await open();const $=id=>d.getElementById(id);
+ try{
+  $('go-live').click();const onAir=w.eval('JSON.stringify(live)'),oldDeck=w.eval('service().activeDeckId');
+  w.eval(`mutate(()=>{const s=service(),deck={name:'Evening worship',id:State.uid()};s.decks.push(deck);s.activeDeckId=deck.id;});`);
+  const destination=w.eval('service().activeDeckId'),before=w.eval('project.library.length');
+  const dialog=$('premium-new-song'),form=dialog.querySelector('form'),title=form.querySelector('input'),lyrics=form.querySelector('textarea'),submit=form.querySelector('button[type=submit]');
+  $('next-add-song').click();assert.equal(dialog.open,true);assert.match(dialog.textContent,/Adding to Evening worship/);assert.equal(d.activeElement,title);assert.equal(submit.disabled,true);
+  title.value='Draft';form.dispatchEvent(new w.Event('input',{bubbles:true}));dialog.querySelector('.premium-dialog-footer button').click();
+  assert.equal(dialog.open,false);assert.equal(w.eval('project.library.length'),before);
+  $('next-add-song').click();assert.equal(title.value,'');
+  title.value='Test song';lyrics.value='One\nTwo\nThree\nFour\nFive\n\nChorus';lyrics.dispatchEvent(new w.Event('input',{bubbles:true}));
+  assert.equal(form.querySelector('[role=status]').textContent,'3 slides');assert.equal(submit.disabled,false);submit.click();
+  assert.equal(dialog.open,false);assert.equal($('premium-destination').open,false);assert.equal(w.eval('project.library.length'),before+1);
+  assert.equal(w.eval('item().title'),'Test song');assert.equal(w.eval('slide().text'),'One\nTwo\nThree\nFour');
+  assert.equal(w.eval('item().slides[2].text'),'Chorus');
+  assert.equal(w.eval('service().entries.find(e=>e.id===selectedEntry).deckId'),destination);assert.notEqual(destination,oldDeck);
+  assert.equal(w.eval('JSON.stringify(live)'),onAir);
+  $('next-undo').click();assert.equal(w.eval('project.library.length'),before);assert.equal(w.eval('JSON.stringify(live)'),onAir);
+ }finally{close();}
+});
+
+test('video timeline cues the selected preview privately and hands the start to Go live',async()=>{
+ const {w,d,close}=await open(),$=id=>d.getElementById(id);
+ try{
+  Object.defineProperties(w.HTMLMediaElement.prototype,{duration:{get:()=>12,configurable:true},readyState:{get:()=>2,configurable:true}});
+  $('go-live').click();const before=w.eval('JSON.stringify(live)');
+  w.eval("mutate(()=>{const media={id:State.uid(),title:'Test video',slides:[{...State.newSlide(''),kind:'video',src:'data:video/webm;base64,AA=='}]};project.library.push(media);selectedEntry=AxiomPresentations.attach(service(),media.id,State.uid).id;page=0;});");
+  const preview=$('preview').querySelector('video'),seek=d.querySelector('.preview-video-transport input');
+  assert.equal(seek.disabled,false);
+  seek.value='3.25';seek.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(preview.currentTime,3.25);
+  assert.equal(w.eval('JSON.stringify(live)'),before);
+  w.eval('drawEditor()');assert.equal($('preview').querySelector('video'),preview);assert.equal(preview.currentTime,3.25);
+  $('go-live').click();assert.equal(w.eval('live.videoStart'),3.25);assert.equal($('live-preview').querySelector('video').currentTime,3.25);
+  const videoEntry=w.eval("selectedEntry");
+  w.eval("selectedEntry=AxiomPresentations.entries(service())[0].id;page=0;drawEditor();");
+  assert.equal(seek.parentNode.hidden,true);
+  w.eval("selectedEntry="+JSON.stringify(videoEntry)+";drawEditor();");assert.equal(seek.value,'0');
+  assert.equal(w.eval('live.videoStart'),3.25);
  }finally{close();}
 });

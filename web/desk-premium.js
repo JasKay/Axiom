@@ -44,7 +44,7 @@ document.querySelector('.desk-canvas').addEventListener('contextmenu',showSlideM
 const positionBox=make('fieldset','premium-position'),legend=make('legend','','Text position'),positionOn=make('input');positionOn.type='checkbox';positionOn.id='premium-position-on';positionBox.append(legend);field('Position freely',positionOn,positionBox);const positionFields={};for(const [key,label,min,max,value]of [['x','Horizontal %',0,100,50],['y','Vertical %',0,100,50],['width','Width %',10,100,84]]){const input=make('input');Object.assign(input,{type:'number',min,max,step:1,value});input.id='premium-text-'+key;field(label,input,positionBox);positionFields[key]=input;}$('edit-fit').closest('label').after(positionBox);
 const bounded=(value,min,max,base)=>Number.isFinite(+value)&&value!==''?Math.max(min,Math.min(max,+value)):base;
 window.AxiomTextPosition=()=>({textBox:positionOn.checked?{x:bounded(positionFields.x.value,0,100,50),y:bounded(positionFields.y.value,0,100,50),width:bounded(positionFields.width.value,10,100,84)}:undefined});
-function paintDraft(){renderSlide($('desk-type-stage'),editorValue());renderSlide($('preview'),editorValue());}
+function paintDraft(){renderSlide($('desk-type-stage'),editorValue());renderEditorPreview(editorValue());}
 function loadPosition(){if(!project)return;const b=slide()?.textBox;positionOn.checked=!!b;for(const key in positionFields)positionFields[key].value=b?.[key]??(key==='width'?84:50);}
 for(const input of [positionOn,...Object.values(positionFields)])input.addEventListener('input',paintDraft);
 window.addEventListener('axiom-editor-change',loadPosition);
@@ -53,6 +53,30 @@ const stage=$('desk-type-stage');let moving=false,dragOffset={x:0,y:0};stage.add
 // Timer semantics and visible urgency are shared across both appearances.
 function paintTimer(){const state=AxiomDeskClock.read();for(const b of document.querySelectorAll('[data-clock-mode]')){b.textContent=b.dataset.clockMode==='before'?'Starts in':b.closest('.next-right-panels')?'Elapsed':'Service elapsed';b.title=b.dataset.clockMode==='before'?'Countdown until the service starts':'Time since the service started';}const urgent=state.mode==='before'&&state.seconds<120;$('desk-clock-value').dataset.urgent=String(urgent);document.querySelector('.desk-timer-heading h2').textContent=state.mode==='before'?'Service countdown':'Service elapsed';const panel=document.querySelector('.desk-countdown'),status=$('premium-timer-status'),progress=$('premium-timer-progress');panel.dataset.clockState=state.running?'running':state.started?'paused':'ready';if(status){const text=state.running?'Running':state.started?'Paused':'Ready';if(status.textContent!==text)status.textContent=text;}if(progress){const percent=Math.max(0,Math.min(100,state.seconds/(AxiomDeskClock.duration/1000)*100));progress.hidden=state.mode!=='before';progress.setAttribute('aria-valuenow',String(Math.round(percent)));progress.firstChild.style.width=percent+'%';progress.dataset.urgent=String(urgent);}}
 const clockTimer=setInterval(paintTimer,250);window.addEventListener('pagehide',()=>clearInterval(clockTimer));paintTimer();
+// A song added from the presentation toolbar is a private, one-step cue.
+const newSong=dialog('premium-new-song','Add song'),songForm=make('form','premium-dialog-body'),songTarget=make('p','premium-dialog-copy');
+songForm.append(songTarget);
+const songTitle=field('Song title',make('input'),songForm),songLyrics=field('Lyrics',make('textarea'),songForm);
+Object.assign(songTitle,{required:true,maxLength:120,placeholder:'e.g. Amazing Grace'});songTitle.autofocus=true;
+Object.assign(songLyrics,{required:true,maxLength:20000,rows:8,placeholder:'Paste or type lyrics…'});
+const songHint=make('p','premium-dialog-copy','Leave a blank line between verses and choruses. Each slide holds up to four lines.'),songCount=make('span','', '0 slides'),songError=make('p','premium-dialog-copy');
+songHint.id='premium-new-song-hint';songLyrics.setAttribute('aria-describedby',songHint.id);songError.setAttribute('role','alert');songError.hidden=true;
+const newSongFooter=make('footer','premium-dialog-footer'),newSongSubmit=button('Add song',()=>{},'primary');newSongSubmit.type='submit';songCount.setAttribute('role','status');newSongFooter.append(songCount,button('Cancel',()=>newSong.close()),newSongSubmit);
+songForm.append(songHint,songError,newSongFooter);newSong.append(songForm);
+let songDestination=null;
+const lyricPages=()=>Model.lyricSlides(songLyrics.value.replace(/\r\n?/g,'\n'));
+function paintSong(){const count=lyricPages().length;songCount.textContent=count+(count===1?' slide':' slides');newSongSubmit.disabled=!count||count>500||!songTitle.value.trim();songError.textContent=count>500?'Keep the song to 500 slides or fewer.':'';songError.hidden=!songError.textContent;}
+songForm.addEventListener('input',paintSong);
+function openNewSong(){if(!project||newSong.open)return;const target=service(),deck=target.decks?.find(d=>d.id===target.activeDeckId);if(!deck||target.archived)return notice('Open a presentation before adding a song.');songDestination={serviceId:target.id,deckId:deck.id};songTarget.textContent='Adding to '+deck.name+'. The first lyric slide will open in Preview.';songForm.reset();paintSong();newSong.showModal();songTitle.focus();}
+newSong.addEventListener('close',()=>{if(!newSong.open)songDestination=null;});
+songForm.onsubmit=e=>{e.preventDefault();const title=songTitle.value.trim(),texts=lyricPages(),target=service(),deckId=songDestination?.deckId;
+ if(!title||!texts.length||texts.length>500)return;
+ const error=target.id!==songDestination?.serviceId||target.activeDeckId!==deckId||target.archived||!target.decks?.some(d=>d.id===deckId)?'The presentation changed. Cancel and reopen Add song.':project.library.length>=3000||target.entries.length>=3000?'This presentation or content library is full.':'';
+ if(error){songError.textContent=error;songError.hidden=false;return;}
+ const content={id:State.uid(),title,contentType:'lyrics',slides:texts.map((text,index)=>({...State.newSlide(text),title:'Slide '+(index+1)}))};
+ mutate(()=>{const entry=AxiomPresentations.attach(target,content.id,State.uid,deckId);project.library.push(content);selectedEntry=entry.id;page=0;view='service';});
+ newSong.close();feedback('Song added',texts.length+(texts.length===1?' lyric slide':' lyric slides')+' added to the current presentation');
+};
 // Song collections stay independent from service presentations.
 const listHost=document.querySelector('.desk-playlist-list');
 document.querySelector('.desk-playlists .navigator-heading button').onclick=()=>{try{let id;mutate(()=>{if(project.library.length>=3000||(project.playlists?.length||0)>=200)throw Error('Your song library is full.');const names=new Set([...project.library.map(i=>i.title),...(project.playlists||[]).map(p=>p.name)]);let n=1;while(names.has('New Song '+n))n++;const title='New Song '+n,content={id:State.uid(),title,contentType:'lyrics',slides:[State.newSlide('')]};project.library.push(content);project.playlists||=[];project.playlists.push({id:State.uid(),name:title,itemIds:[content.id]});id=content.id;});editCurated(id);}catch(error){notice(error.message);}};
@@ -139,7 +163,7 @@ function decorate(){if(!project)return;window.AxiomEditableHeaders?.();sectionHe
 layout.addEventListener('change',decorate);
 window.addEventListener('axiom-project-change',decorate);window.addEventListener('axiom-output-change',decorate);document.querySelector('.desk-canvas').addEventListener('click',()=>{document.querySelectorAll('.desk-group').forEach(n=>n.classList.toggle('premium-current',n.dataset.entryId===selectedEntry));});decorate();
 // Expose only focused helpers for the other studio modules.
-window.AxiomPremium={openEditor:()=>{$('editor').open=true;},editContent:editCurated,feedback};
+window.AxiomPremium={openEditor:()=>{$('editor').open=true;},editContent:editCurated,openNewSong,feedback};
 for(const [id,selector]of [['desk-settings','.desk-gear'],['bible-dialog','#desk-add-bible'],['desk-type-dialog',null],['backgrounds-dialog','#desk-backgrounds']]){const d=$(id),origin=selector&&document.querySelector(selector);if(origin)new MutationObserver(()=>origin.setAttribute('aria-expanded',String(d.open))).observe(d,{attributes:true,attributeFilter:['open']});}
 for(const d of document.querySelectorAll('dialog')){d.querySelectorAll('.asset-dialog-header button,.dialog-header button').forEach(b=>{if(b.textContent.trim().length<3){b.innerHTML=icon('M6 6l12 12M18 6L6 18');if(!b.ariaLabel)b.ariaLabel='Close dialog';}});}
 })();

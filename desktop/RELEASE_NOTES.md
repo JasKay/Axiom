@@ -1,9 +1,7 @@
-# Axiom Pro 0.4.42
+# Axiom Pro 0.4.43
 
-- The center gets more room. Both side panes collapse to slim rails, and Canvas and All slides replace the top Prepare/Present switch.
-- Services, Songs, Bible, Messages, Assets and Settings are together on the left. Service names stay on one line; Sunday, Midweek and other categories share one picker. Focus, appearance and Live Bible Find live in Settings.
-- Double-click a slide, press F2 or use the pencil to edit text and font in place. Select multiple slides with Shift or Ctrl/Cmd and move them to another presentation from the slide menu. Undo can restore the move.
-- All slides offers one to seven slides per row as space allows. Draft changes stay private by default; Go live sends the cue to the audience window.
-- Open the external display from Canvas or All slides. Once open, its right-rail icon indicates status and focuses the audience window. Notes, Timer and Production have dedicated controls.
+- Drag a video’s timeline in Preview to choose where it starts. Preview stays off the audience screen until you press Go live.
+- Add a new song straight into the open presentation. Enter its title and lyrics, preview the slide count, then add it without changing what’s Live.
+- Slides fit the canvas without stretching or cropping the slide itself. The updated background and text treatment makes lyrics easier to read over media.
 
 Windows supports the installer and portable ZIP. Mac has separate Apple Silicon and Intel DMGs.

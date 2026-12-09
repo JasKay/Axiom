@@ -105,3 +105,11 @@
 #sermon-results{display:grid;gap:16px}.sermon-card{padding:24px;border-radius:16px;border:1px solid #ded4ec;background:#fff}.sermon-card h2{font-size:24px;color:#514064}.sermon-card .eyebrow{margin-bottom:8px}.sermon-trigger{font-size:12px;color:#8b7a9a;line-height:1.7;margin:12px 0;overflow-wrap:anywhere}.sermon-passage{white-space:pre-wrap;line-height:1.8;font-size:17px;color:#51415f;border-left:3px solid #b19acb;padding-left:18px;margin:20px 0}.sermon-card .button-row{margin-top:16px}.sermon-card .button-row>button{flex:0 1 auto}.sermon-about{color:#7d7089;font-size:12px;line-height:1.8}.sermon-about p{margin:10px 0}
 @media(max-width:700px){.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.sermon-hero{padding:20px;flex-direction:column;gap:12px}.sermon-listening-bar{align-items:flex-start;flex-direction:column}.sermon-listening-bar button{width:100%}.sermon-listener,.sermon-manual,.sermon-card{padding:18px}.sermon-passage{font-size:16px}}
 .sermon-hero{padding:22px 24px;margin-bottom:18px}.sermon-hero .eyebrow{margin-bottom:10px}.sermon-listener{padding:20px;margin-bottom:16px}#sermon-transcript{min-height:42px;max-height:110px;margin:16px 0}.sermon-manual{padding:16px 20px;margin:0 0 22px}.sermon-manual summary{margin-bottom:0;font-size:12px}.sermon-manual[open] summary{margin-bottom:16px}.sermon-manual textarea{font-size:14px;text-transform:none}.sermon-manual label{font-size:11px;text-transform:none;letter-spacing:0}.sermon-manual .button-row{margin-top:12px}
+
+/* Video cueing is an operator-only control, outside the 16:9 slide frame. */
+.preview-video-transport{display:flex;align-items:center;gap:5px;min-width:0;flex:1;color:var(--ink,#252432)}
+.preview-video-transport[hidden]{display:none!important}
+.preview-video-transport button{width:25px;min-width:25px;padding:3px!important}
+.preview-video-transport input[type=range]{width:0;min-width:36px;flex:1;margin:0;padding:0;accent-color:var(--accent,#7060d5)}
+.preview-video-transport output{font-size:11px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.preview-video-transport:not([hidden]) + #preview-label{display:none!important}

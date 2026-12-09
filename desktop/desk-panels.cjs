@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 
 module.exports = async function (app, page) {
   await page.waitForSelector('body.operator-desk.pro-next');
+  // Validate measured pane geometry, independent of the runner's animation clock.
+  await page.addStyleTag({ content: '.app-layout { transition: none !important; }' });
   const panes = () => page.evaluate(() => {
     const layout = document.querySelector('.app-layout');
     const rect = (selector) => document.querySelector(selector).getBoundingClientRect().toJSON();

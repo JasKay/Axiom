@@ -101,14 +101,14 @@ function cancelPageSelection(event){
   event.preventDefault();event.stopImmediatePropagation();
   selecting=false;picked=null;anchor=null;decorateSelection();
 }
-let actionSource=null,actionPoint=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
+let actionSource=null,actionPoint=null,actionScroll=null;canvas.tabIndex=0;canvas.setAttribute('aria-label','Presentation slides');
 function closePageActions(restore=false){
   sequence.hidden=true;sectionActions.open=false;
   if(restore){
     const node=actionSource&&[...canvas.querySelectorAll('.slide-card,.desk-group-slides>button')].find(b=>target(b)?.key===actionSource);
     (node||canvas).focus({preventScroll:true});
   }
-  actionSource=null;actionPoint=null;
+  actionSource=null;actionPoint=null;actionScroll=null;
 }
 function clampPageActions(){
   if(sequence.hidden||!actionPoint)return;
@@ -132,10 +132,15 @@ function showPageActions(event,keyboard=false){
   actionPoint={x:keyboard?box.left+10:event.clientX,y:keyboard?box.bottom+4:event.clientY};
   clampPageActions();
   sequence.querySelector('button:not([disabled]):not([hidden])')?.focus({preventScroll:true});
+  actionScroll={left:canvas.scrollLeft,top:canvas.scrollTop};
 }
 canvas.addEventListener('contextmenu',showPageActions,true);
 canvas.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))showPageActions(e,true);},true);
-canvas.addEventListener('scroll',()=>{if(!sequence.hidden)closePageActions();},{passive:true});
+// An already-scrolled thumbnail can queue a scroll event just before its menu
+// opens. Only dismiss once the viewport actually moves away from that anchor.
+canvas.addEventListener('scroll',()=>{
+  if(!sequence.hidden&&actionScroll&&(Math.abs(canvas.scrollLeft-actionScroll.left)>.5||Math.abs(canvas.scrollTop-actionScroll.top)>.5))closePageActions();
+},{passive:true});
 document.addEventListener('pointerdown',e=>{if(!sequence.hidden&&!sequence.contains(e.target))closePageActions();},true);
 sequence.addEventListener('click',e=>{if(e.target.closest('button'))closePageActions(!document.querySelector('dialog[open]'));});
 sequence.addEventListener('keydown',e=>{if(e.key==='Escape'){if(selecting||picked)cancelPageSelection(e);else{e.preventDefault();e.stopImmediatePropagation();}closePageActions(true);}});
@@ -275,8 +280,8 @@ get('create-meeting').onclick=newService.onclick;
 const heading=document.querySelector('.deck-toolbar'),title=get('premium-presentation-title'),titleWrap=make('div','next-title-wrap');title.before(titleWrap);titleWrap.append(make('span','next-title-eyebrow','PRESENTATION'),title,get('deck-inline-name'));heading.prepend(titleWrap);const presentationActions=make('details','next-presentation-actions');presentationActions.append(make('summary','','Presentation actions'));for(const id of ['rename-deck','duplicate-deck','move-deck','delete-deck','archive-meeting']){const original=get(id);if(!original)continue;const proxy=button(original.textContent,'',()=>{closeServices();original.click();});proxy.removeAttribute('id');proxy.dataset.original=id;presentationActions.append(proxy);}servicePicker.append(presentationActions);const headingViews=make('div','next-heading-views'),slideCount=make('span','next-slide-count'),viewButtons=make('div','next-view-buttons'),canvasButton=button('','next-canvas-view',()=>{prefs.view='canvas';apply();}),gridButton=button('','next-grid-view',()=>{prefs.view='grid';apply();});canvasButton.textContent='Canvas';gridButton.textContent='All slides';viewButtons.append(canvasButton,gridButton);const gridGoSlot=make('div','next-grid-go'),gridLiveNotice=make('span','next-direct-indicator','Direct Live');gridLiveNotice.hidden=true;gridLiveNotice.title='Clicking a slide sends it straight to the audience';headingViews.append(slideCount,viewButtons,gridLiveNotice,gridGoSlot);heading.append(headingViews);
 const toolbar=document.querySelector('#service-view>.toolbar'),addGroup=make('div','next-add-group');
 addGroup.setAttribute('role','group');addGroup.setAttribute('aria-label','Add to presentation');addGroup.append(make('span','next-add-label','Add'));
-const songsButton=button('Songs','next-add-song',()=>get('new-lyrics').click());
-for(const [node,text,label] of [[get('desk-add-text'),'Text','Add text'],[get('desk-add-media'),'Media','Add media'],[songsButton,'Songs','Add songs'],[get('desk-add-bible'),'Scripture','Add Scripture']]){
+const songsButton=button('Song','next-add-song',()=>window.AxiomPremium.openNewSong());songsButton.setAttribute('aria-haspopup','dialog');songsButton.setAttribute('aria-controls','premium-new-song');
+for(const [node,text,label] of [[get('desk-add-text'),'Text','Add text'],[get('desk-add-media'),'Media','Add media'],[songsButton,'Song','Add song'],[get('desk-add-bible'),'Scripture','Add Scripture']]){
   node.textContent=text;node.ariaLabel=label;addGroup.append(node);
 }toolbar.prepend(addGroup);
 const editButton=button('','next-edit-slide',()=>editCurrentSlide());editButton.ariaLabel='Edit selected slide';editButton.setAttribute('aria-keyshortcuts','F2');editButton.append(icon('edit'));const duplicateButton=button('','next-duplicate-slide',()=>get('duplicate-slide').click());duplicateButton.ariaLabel='Duplicate selected slide';duplicateButton.append(icon('copy'));editButton.title='Edit selected slide (F2)';duplicateButton.title='Duplicate slide';const editTools=make('div','next-edit-tools');editTools.append(editButton,duplicateButton);toolbar.append(thumbLabel,editTools);

@@ -37,3 +37,14 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 .stage[data-typography=concept] .scripture-translation{position:absolute;bottom:9%;left:12%;width:76%;font:500 1.45cqw/1.4 Inter,sans-serif!important;letter-spacing:.12em;text-align:center;margin:0;opacity:.6}
 
 @font-face{font-family:Inter;src:url('fonts/inter-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+
+/* Keep the audience frame the same shape as Preview, including in a window. */
+.output-body{margin:0;display:grid;place-items:center;background:#000;min-height:100dvh;overflow:hidden}
+.output-body #screen{width:min(100vw,calc(100dvh * 16 / 9));height:auto;min-height:0;aspect-ratio:16/9;margin:0;container-type:inline-size}
+.background-toolbar .background-photo-options{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;border:0;margin:0;padding:0;min-width:0}
+.background-toolbar .background-photo-options label{min-width:0}
+.background-toolbar .background-photo-options input[type=range]{margin:6px 0;width:112px}
+
+.background-photo-preview.stage{width:min(100%,380px);height:auto;min-height:0;aspect-ratio:16/9;container-type:inline-size;margin:8px 0 0}
+.background-photo-preview.stage[hidden],.background-toolbar .background-photo-options[hidden]{display:none!important}
+.background-card[aria-pressed=true]{outline:2px solid var(--accent,#8d5cdd)}

@@ -831,3 +831,16 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next #next-more-formatting{
 }
 
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-body .next-font-option:first-child{margin-top:0!important}
+
+/* The centered Preview takes the largest real 16:9 rectangle the desk can fit. */
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-edit-canvas .next-art-space{
+  padding:2px 0 4px!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-edit-canvas .next-art-space>#preview{
+  width:min(100cqw,calc(100cqh * 16 / 9))!important;
+  height:auto!important;max-height:none!important;aspect-ratio:16/9!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=canvas] .desk-canvas{
+  --axiom-rail-thumb:clamp(92px,var(--next-thumb,200px),min(190px,24dvh));
+  --axiom-rail-chrome:38px;
+}
