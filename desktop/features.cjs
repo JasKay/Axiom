@@ -17,7 +17,7 @@ await check('add song directly to the open presentation without changing Live',a
  await p.waitForFunction(()=>item()?.title==='Direct song audit'&&document.querySelector('#preview')?.textContent.includes('Verse one'));
  assert.equal(await p.evaluate(()=>item().slides.length),2);
  assert.equal(await p.evaluate(()=>JSON.stringify(live)),before.live);
- await p.locator('#next-undo').click();
+ await p.keyboard.press('ControlOrMeta+z');
  assert.equal(await p.evaluate(()=>project.library.length),before.library);
 });
 await check('lyrics, editing, save and undo',async()=>{await deskAction(p,'text','Lyrics');await p.locator('#lyrics-title').fill('Audit song');await p.locator('#lyrics-text').fill('First verse\nSecond line\n\nChorus here');await p.locator('#create-lyrics').click();await chooseDestination(p);assert.equal(await p.locator('#slides .slide-card').count(),2);await p.locator('#editor').evaluate(e=>e.open=true);await p.locator('#edit-text').fill('Edited audit verse');await p.locator('#save-page').click();await p.locator('#desk-type-dialog').waitFor({state:'hidden'});await p.waitForFunction(()=>slide().text==='Edited audit verse');await p.keyboard.press('ControlOrMeta+z');await p.waitForFunction(()=>slide().text.includes('First verse'));await p.keyboard.press('ControlOrMeta+Shift+z');});
