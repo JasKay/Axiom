@@ -72,6 +72,7 @@ function create({open,close,head,team,settings,quick}){
  const titleField=field('Title',title),contentField=field('Text',content);count.setAttribute('role','status');buttons.append(back,submit);addForm.append(caption,titleField,contentField,count,error,buttons);
  const media=el('div','sidebar-add-menu sidebar-media');const status=el('p','sidebar-empty');status.setAttribute('role','status');
  media.append(el('p','sidebar-empty','Add a file from this device.'),button('Images',()=>doImport('image'),'next-add-images'),button('Videos',()=>doImport('video'),'next-add-videos'),button('PDF or PowerPoint',()=>doImport('document'),'next-add-document'),button('Back',()=>selectForm(null)),status);
+ if(window.AxiomCamera)media.insertBefore(button('Live camera',()=>window.AxiomCamera.open(),'next-add-camera'),status.previousElementSibling);
  let kind=null,destination=null,importing=false,editorId=null;
  function selectForm(next){
   kind=next;editorId=null;menu.hidden=!!kind;addForm.hidden=kind!=='text'&&kind!=='song';media.hidden=kind!=='media';
