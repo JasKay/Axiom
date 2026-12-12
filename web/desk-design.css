@@ -11,3 +11,11 @@ body.axiom-workspace.pro-studio.operator-desk .studio-service:not([open])>.studi
 body.axiom-workspace.pro-studio.operator-desk .studio-service>summary,body.axiom-workspace.pro-studio.operator-desk .service-category>summary,body.axiom-workspace.pro-studio.operator-desk .desk-service-actions>summary{margin:0!important}body.axiom-workspace.pro-studio.operator-desk .inspector .monitor-caption{display:none!important}body.axiom-workspace.pro-studio.operator-desk .preview-monitor,body.axiom-workspace.pro-studio.operator-desk .output-monitor{gap:5px!important}
 
 body.axiom-workspace.pro-studio.operator-desk .desk-editor-slot #editor[open]{right:max(calc(var(--desk-right,18vw) + 12px),222px)!important}#desk-backgrounds{font-size:11px!important;min-height:28px!important;margin:6px 0}
+
+/* Show the actual insertion edge, rather than highlighting an entire section. */
+.desk-canvas .desk-drop-before {outline:0;box-shadow:inset 0 3px 0 var(--accent,#a77dfa)!important}
+.desk-canvas .desk-drop-after {outline:0;box-shadow:inset 0 -3px 0 var(--accent,#a77dfa)!important}
+.desk-canvas .desk-drop-left {outline:0;box-shadow:inset 3px 0 0 var(--accent,#a77dfa)!important}
+.desk-canvas .desk-drop-right {outline:0;box-shadow:inset -3px 0 0 var(--accent,#a77dfa)!important}
+.next-current .sidebar-panel-heading #desk-headers {display:inline-grid;place-items:center;width:27px;min-width:27px;height:27px;padding:0;margin:0}
+.next-current .sidebar-panel-heading #desk-headers span {display:none}

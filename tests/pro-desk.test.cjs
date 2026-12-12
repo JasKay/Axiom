@@ -28,8 +28,14 @@ test('operator desk saves reusable playlists, inserts service content, and revie
  d.getElementById('bulk-apply').click();
  assert.ok(w.eval("item().slides.slice(0,3).every(s=>s.font===60)"),'All selected pages receive the same font size');
  d.getElementById('desk-headers').click();
- assert.ok(d.querySelectorAll('.desk-heading-order .desk-header-draggable').length>0);
- assert.equal(d.querySelectorAll('.desk-heading-order .desk-header-order-move').length,0);
+ const anchor=w.eval('selectedEntry'),pageCount=w.eval('State.pages(project).length');
+ const headerForm=d.querySelector('.desk-heading-form');assert.ok(headerForm);
+ headerForm.querySelector('input').value='Intermission';
+ headerForm.dispatchEvent(new w.Event('submit',{cancelable:true}));
+ assert.equal(w.eval('item().title'),'Intermission');assert.equal(w.eval('item().slides.length'),0);
+ assert.equal(w.eval('State.pages(State.validate(structuredClone(project))).length'),pageCount);
+ assert.equal(w.eval('AxiomPresentations.entries(service()).indexOf(service().entries.find(e=>e.id===selectedEntry))'),w.eval('AxiomPresentations.entries(service()).findIndex(e=>e.id==='+JSON.stringify(anchor)+')+1'));
+ assert.equal(d.getElementById('go-live').disabled,true);
  assert.deepEqual(errors,[]);
  }finally{dom.window.close()}
 });

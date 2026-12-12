@@ -10,25 +10,16 @@ const choose=(panel,label,id,target='service')=>panel.append(action(label,()=>{c
 const text=action('Add Text',()=>show(text,'Add text',p=>{choose(p,'Text','new-page');choose(p,'Lyrics','new-lyrics');}));text.id='desk-add-text';
 const media=action('Add Media',()=>show(media,'Add media',p=>{choose(p,'Images','import-images');choose(p,'Videos','import-videos');choose(p,'Presentation (PDF / PowerPoint)','import-documents');}));media.id='desk-add-media';
 const bible=action('Add Bible',()=>{close();openAsset('bible');$('bible-query').focus();});bible.id='desk-add-bible';toolbar.append(text,media,bible);
-const heading=action('Header',()=>show(heading,'Presentation headers',p=>{
- const entries=AxiomPresentations.entries(service()),order=make('ol','desk-heading-order');
- const rearrange=(fromId,toId)=>{if(fromId===toId)return;const current=service(),all=current.entries,from=all.findIndex(e=>e.id===fromId),target=all.findIndex(e=>e.id===toId);if(from<0||target<0||all[from].deckId!==all[target].deckId)return;close();mutate(()=>{const list=service().entries;const sourceIndex=list.findIndex(e=>e.id===fromId),targetIndex=list.findIndex(e=>e.id===toId);const [moving]=list.splice(sourceIndex,1);const insertion=list.findIndex(e=>e.id===toId)+(sourceIndex<targetIndex?1:0);list.splice(insertion,0,moving);});heading.click();};
- for(const [index,entry]of entries.entries()){const item=project.library.find(i=>i.id===entry.itemId),row=make('li','desk-header-draggable');row.draggable=true;row.tabIndex=0;row.dataset.entryId=entry.id;row.title='Drag to reorder. Alt + arrow keys also move a header.';
- const handle=make('span','desk-order-handle','⠿');handle.setAttribute('aria-hidden','true');const number=make('span','desk-order-index',String(index+1).padStart(2,'0'));
- const openEntry=action(item?.title||'Untitled',()=>{close();selectedEntry=entry.id;page=0;draw();canvas.querySelector('[data-entry-id="'+CSS.escape(entry.id)+'"]')?.scrollIntoView({block:'nearest'});});
- row.append(handle,number,openEntry);
- row.ondragstart=e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-axiom-header',entry.id);row.classList.add('is-dragging');};
- row.ondragover=e=>{if(!Array.from(e.dataTransfer.types).includes('application/x-axiom-header'))return;e.preventDefault();row.classList.add('is-drop-target');};
- row.ondragleave=()=>row.classList.remove('is-drop-target');
- row.ondragend=()=>row.classList.remove('is-dragging');
- row.ondrop=e=>{e.preventDefault();e.stopPropagation();row.classList.remove('is-drop-target');const fromId=e.dataTransfer.getData('application/x-axiom-header');if(fromId)rearrange(fromId,entry.id);};
- row.onkeydown=e=>{if(!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const neighbor=entries[index+(e.key==='ArrowUp'?-1:1)];if(!neighbor)return;if(e.key==='ArrowDown')rearrange(neighbor.id,entry.id);else rearrange(entry.id,neighbor.id);};
- order.append(row);
- }if(!order.children.length)order.append(make('li','secondary','No headers yet.'));p.append(order);const form=make('form','desk-heading-form'),input=make('input');input.placeholder='New header name';input.setAttribute('aria-label','New header name');input.maxLength=100;input.required=true;const add=action('Add',()=>{});add.type='submit';form.append(input,add);form.onsubmit=e=>{e.preventDefault();if(!input.value.trim())return;const title=input.value.trim();close();addItem(title,[State.newSlide('')]);};p.append(form);
+const heading=action('Header',()=>show(heading,'Add section',p=>{
+ const target=editorInsertTarget(),form=make('form','desk-heading-form'),input=make('input');
+ input.placeholder='New header name';input.setAttribute('aria-label','New header name');input.maxLength=100;input.required=true;
+ const add=action('Add',()=>{});add.type='submit';form.append(input,add);
+ form.onsubmit=e=>{e.preventDefault();const name=input.value.trim();if(!name)return;run(()=>{addNamedSection(name,target);close(true);});};
+ p.append(form);
 }));heading.id='desk-headers';toolbar.append(heading);
 function timerLabels(){for(const b of document.querySelectorAll('[data-clock-mode]'))b.textContent=b.dataset.clockMode==='before'?'Before':'Elapsed';for(const b of document.querySelectorAll('.tree-add-presentation'))b.textContent='New presentation';}const backgrounds=action('Backgrounds',()=>{$('background-shortcut').click();});backgrounds.id='desk-backgrounds';$('edit-bg').closest('.editor-row').before(backgrounds);const settings=document.querySelector('.desk-gear');document.querySelector('.desk-tabs').append(settings);timerLabels();settings.innerHTML=icon('M9 3h6l1 3 3 1 2 5-2 3-3 1-1 3H9l-1-3-3-1-2-5 2-3 3-1z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8');
 const libHead=document.querySelector('.desk-library-heading'),addContent=Array.from(libHead.querySelectorAll('button')).find(b=>b.textContent.includes('Add content'));addContent.textContent='Add content';addContent.id='desk-add-content';addContent.onclick=()=>show(addContent,'Add to Content Library',p=>{for(const [label,id]of [['Text','new-page'],['Lyrics','new-lyrics'],['Images','import-images'],['Videos','import-videos'],['Presentation (PDF / PowerPoint)','import-documents']])choose(p,label,id,'library');});
-function place(content,serviceId,deckId,targetEntryId){let result;mutate(()=>{result=AxiomDeskContent.insert(project,serviceId,deckId,content.id,targetEntryId,State.uid);project.activeServiceId=serviceId;service().activeDeckId=deckId;selectedEntry=result.entryId;page=item().slides.findIndex(s=>s.id===result.slideId);view='service';});notice('Added to '+item().title);}
+function place(content,serviceId,deckId,targetEntryId,drop){let result;mutate(()=>{result=AxiomDeskContent.insert(project,serviceId,deckId,content.id,targetEntryId,State.uid,drop);project.activeServiceId=serviceId;service().activeDeckId=deckId;selectedEntry=result.entryId;page=item().slides.findIndex(s=>s.id===result.slideId);view='service';});notice('Added to '+item().title);}
 function destination(anchor,content){show(anchor,'Add '+content.title,p=>{const form=make('form','desk-destination-form'),serviceSelect=make('select'),deckSelect=make('select'),entrySelect=make('select');const field=(text,select)=>{const l=make('label','',text);select.setAttribute('aria-label',text);l.append(select);form.append(l);};field('Service',serviceSelect);field('Presentation',deckSelect);field('Section',entrySelect);for(const s of project.services)serviceSelect.append(new Option(s.name,s.id));serviceSelect.value=service().id;function entries(){const s=project.services.find(s=>s.id===serviceSelect.value);entrySelect.replaceChildren(new Option('New section',''));for(const e of AxiomPresentations.entries(s,deckSelect.value)){const i=project.library.find(i=>i.id===e.itemId);entrySelect.append(new Option(i?.title||'Untitled',e.id));}}function decks(){const s=AxiomPresentations.ensure(project.services.find(s=>s.id===serviceSelect.value));deckSelect.replaceChildren(...s.decks.map(d=>new Option(d.name,d.id)));deckSelect.value=s.activeDeckId;entries();}serviceSelect.onchange=decks;deckSelect.onchange=entries;decks();const submit=action('Add here',()=>{});submit.type='submit';form.append(submit);form.onsubmit=e=>{e.preventDefault();const sid=serviceSelect.value,did=deckSelect.value,eid=entrySelect.value;close();run(()=>place(content,sid,did,eid));};p.append(form);});}
 function decorateLibrary(){for(const card of document.querySelectorAll('#library-grid .library-card')){if(card.dataset.designReady)return;card.dataset.designReady='true';const content=project?.library.find(i=>i.id===card.dataset.itemId);if(!content)continue;const add=card.querySelector('.primary');add.innerHTML=icon('M4 4h16v16H4z M12 8v8 M8 12h8');add.classList.add('desk-library-add');add.setAttribute('aria-label','Add '+content.title+' to a presentation section');add.title='Choose where to add';add.onclick=()=>destination(add,content);card.querySelector('.library-add-elsewhere')?.remove();card.draggable=true;card.ondragstart=e=>{e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-axiom-library',content.id);};}}
 new MutationObserver(decorateLibrary).observe($('library-grid'),{childList:true});
@@ -38,7 +29,53 @@ function suitePrompt(){if(window.AxiomProContext?.church)return;const empty=$('p
 if(!window.AxiomProContext?.church){document.body.dataset.inboxMode='standalone';new MutationObserver(suitePrompt).observe($('pro-messages'),{childList:true});suitePrompt();}
 function decorateCanvas(){timerLabels();for(const group of canvas.querySelectorAll('.desk-group')){const head=group.querySelector('.desk-group-heading');head.draggable=true;head.title='Drag to reorder this section';const entry=service().entries.find(e=>e.id===group.dataset.entryId),content=project.library.find(i=>i.id===entry?.itemId);for(const [i,b]of group.querySelectorAll('.desk-group-slides>button').entries()){b.dataset.slideId=content?.slides[i]?.id||'';b.draggable=true;}}decorateLibrary();}
 canvas.addEventListener('dragstart',e=>{const group=e.target.closest('.desk-group');if(!group)return;const slide=e.target.closest('[data-slide-id]');if(slide){e.dataTransfer.setData('application/x-axiom-desk-slide',JSON.stringify({entryId:group.dataset.entryId,slideId:slide.dataset.slideId}));e.dataTransfer.effectAllowed='move';}else if(e.target.closest('.desk-group-heading')){e.dataTransfer.setData('application/x-axiom-entry',group.dataset.entryId);e.dataTransfer.effectAllowed='move';}},true);
-const accepts=e=>Array.from(e.dataTransfer?.types||[]).some(t=>['application/x-axiom-desk-slide','application/x-axiom-library','application/x-axiom-entry'].includes(t));canvas.addEventListener('dragover',e=>{if(!accepts(e))return;e.preventDefault();e.stopPropagation();canvas.querySelectorAll('.desk-drop-target').forEach(n=>n.classList.remove('desk-drop-target'));e.target.closest('.desk-group')?.classList.add('desk-drop-target');},true);canvas.addEventListener('dragleave',e=>{if(!canvas.contains(e.relatedTarget))canvas.querySelectorAll('.desk-drop-target').forEach(n=>n.classList.remove('desk-drop-target'));});
-canvas.addEventListener('drop',e=>{if(!accepts(e))return;e.preventDefault();e.stopImmediatePropagation();canvas.querySelectorAll('.desk-drop-target').forEach(n=>n.classList.remove('desk-drop-target'));const group=e.target.closest('.desk-group'),targetId=group?.dataset.entryId;try{const libraryId=e.dataTransfer.getData('application/x-axiom-library'),entryId=e.dataTransfer.getData('application/x-axiom-entry'),payload=e.dataTransfer.getData('application/x-axiom-desk-slide');if(libraryId){const content=project.library.find(i=>i.id===libraryId);if(content)place(content,service().id,service().activeDeckId,targetId);return;}if(entryId&&targetId){mutate(()=>AxiomPresentations.move(service(),entryId,targetId));return;}if(payload&&targetId){const source=JSON.parse(payload),beforeId=e.target.closest('[data-slide-id]')?.dataset.slideId;mutate(()=>{const result=AxiomDeskContent.moveSlide(project,service().id,source.entryId,source.slideId,targetId,beforeId,State.uid);if(liveCursor?.entryId===source.entryId&&liveCursor.slideId===source.slideId){liveCursor.entryId=result.entryId;liveCursor.slideId=result.slideId;}selectedEntry=result.entryId;page=item().slides.findIndex(s=>s.id===result.slideId);});}}catch(error){notice(error.message||'Could not move this content.');}},true);
+const TYPES={slide:'application/x-axiom-desk-slide',content:'application/x-axiom-library',song:'application/x-axiom-song',entry:'application/x-axiom-entry'};
+const accepts=e=>Array.from(e.dataTransfer?.types||[]).some(t=>Object.values(TYPES).includes(t));
+const markerClasses=['desk-drop-before','desk-drop-after','desk-drop-left','desk-drop-right','desk-drop-target'];
+let marked=null;
+function clearMarker(){if(marked){marked.classList.remove(...markerClasses);marked=null;}}
+function dropSlot(e){
+ const group=e.target.closest('.desk-group'),card=e.target.closest('[data-slide-id]');
+ if(!group)return {mark:canvas,edge:'desk-drop-target'};
+ const entryId=group.dataset.entryId,heading=group.querySelector('.desk-group-heading'),types=Array.from(e.dataTransfer.types);
+ if(card?.dataset.slideId&&!types.includes(TYPES.entry)){
+  const horizontal=$('presentation-layout').value!=='list',rect=card.getBoundingClientRect();
+  const before=horizontal?e.clientX<rect.left+rect.width/2:e.clientY<rect.top+rect.height/2;
+  return {entryId,slideId:card.dataset.slideId,before,mark:card,edge:horizontal?(before?'desk-drop-left':'desk-drop-right'):(before?'desk-drop-before':'desk-drop-after')};
+ }
+ const rect=heading.getBoundingClientRect(),offset=(e.clientY-rect.top)/Math.max(1,rect.height);
+ const sectionEdge=types.includes(TYPES.entry)||(heading.contains(e.target)&&!(offset>=.30&&offset<=.70)&&!types.includes(TYPES.slide));
+ if(sectionEdge){const before=offset<.5;return {entryId,before,sectionEdge,mark:heading,edge:before?'desk-drop-before':'desk-drop-after'};}
+ return {entryId,mark:group,edge:'desk-drop-target'};
+}
+canvas.addEventListener('dragover',e=>{
+ if(!accepts(e))return;e.preventDefault();e.stopPropagation();
+ const slot=dropSlot(e);clearMarker();marked=slot.mark;marked.classList.add(slot.edge);
+},true);
+canvas.addEventListener('dragleave',e=>{if(!canvas.contains(e.relatedTarget))clearMarker();});
+document.addEventListener('dragend',clearMarker,true);
+canvas.addEventListener('drop',e=>{
+ if(!accepts(e))return;e.preventDefault();e.stopImmediatePropagation();clearMarker();
+ const {entryId:targetId,slideId,before,sectionEdge}=dropSlot(e);
+ try{
+  const libraryId=e.dataTransfer.getData(TYPES.content)||e.dataTransfer.getData(TYPES.song),entryId=e.dataTransfer.getData(TYPES.entry),payload=e.dataTransfer.getData(TYPES.slide);
+  if(libraryId){
+   const content=project.library.find(i=>i.id===libraryId);
+   if(content)place(content,service().id,service().activeDeckId,sectionEdge?null:targetId,
+     {independent:true,beforeId:before?slideId:null,afterId:before?null:slideId,slot:sectionEdge?{entryId:targetId,before}:null});
+   return;
+  }
+  if(entryId&&targetId&&entryId!==targetId){mutate(()=>AxiomPresentations.moveAt(service(),entryId,targetId,before));return;}
+  if(payload&&targetId){
+   const source=JSON.parse(payload),content=project.library.find(i=>i.id===service().entries.find(en=>en.id===targetId)?.itemId);
+   const after=slideId&&content?.slides.findIndex(s=>s.id===slideId);
+   const beforeId=before?slideId:Number.isInteger(after)&&after>=0?content.slides[after+1]?.id:null;
+   mutate(()=>{const result=AxiomDeskContent.moveSlide(project,service().id,source.entryId,source.slideId,targetId,beforeId,State.uid);
+    if(liveCursor?.entryId===source.entryId&&liveCursor.slideId===source.slideId){liveCursor.entryId=result.entryId;liveCursor.slideId=result.slideId;}
+    selectedEntry=result.entryId;page=item().slides.findIndex(s=>s.id===result.slideId);
+   });
+  }
+ }catch(error){notice(error.message||'Could not move this content.');}
+},true);
 window.addEventListener('axiom-project-change',decorateCanvas);window.addEventListener('axiom-output-change',decorateCanvas);decorateCanvas();
 })();

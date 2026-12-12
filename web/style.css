@@ -107,15 +107,29 @@
 .sermon-hero{padding:22px 24px;margin-bottom:18px}.sermon-hero .eyebrow{margin-bottom:10px}.sermon-listener{padding:20px;margin-bottom:16px}#sermon-transcript{min-height:42px;max-height:110px;margin:16px 0}.sermon-manual{padding:16px 20px;margin:0 0 22px}.sermon-manual summary{margin-bottom:0;font-size:12px}.sermon-manual[open] summary{margin-bottom:16px}.sermon-manual textarea{font-size:14px;text-transform:none}.sermon-manual label{font-size:11px;text-transform:none;letter-spacing:0}.sermon-manual .button-row{margin-top:12px}
 
 /* Video cueing is an operator-only control, outside the 16:9 slide frame. */
-.preview-video-transport{display:flex;align-items:center;gap:4px;min-width:0;flex:1;color:var(--ink,#252432)}
+.preview-video-transport{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;min-width:0;flex:1;color:var(--ink,#252432)}
 .preview-video-transport[hidden]{display:none!important}
 .preview-video-transport button{flex:none;display:grid;place-items:center;width:26px;min-width:26px;min-height:26px;padding:3px!important;font:600 11px/1 Inter,system-ui,sans-serif}
 .preview-video-transport .preview-play{color:var(--accent,#7060d5)}
-.preview-video-transport input[type=range]{width:0;min-width:38px;height:26px;flex:1;margin:0;padding:0;accent-color:var(--accent,#7060d5);cursor:pointer}
+.preview-video-transport .preview-play svg{display:block;width:12px;height:12px}
+.preview-video-transport input[type=range]{width:0;min-width:42px;height:26px;flex:1;margin:0;padding:0;accent-color:var(--accent,#7060d5);cursor:pointer}
 .preview-video-transport input[type=range]:disabled{cursor:default}
-.preview-video-transport output{font:500 10px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.preview-video-times,.preview-cue-time{font:500 10px/1.2 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.preview-video-times{display:flex;gap:5px;align-items:center}
+.preview-video-times [data-preview-remaining]{color:var(--subtle,var(--ink,#252432))}
+.preview-cue-time{width:100%;text-align:right;color:var(--subtle,var(--ink,#252432))}
 .preview-video-transport:not([hidden]) + #preview-label,
 body.axiom-workspace.pro-studio.operator-desk.pro-next .preview-monitor .preview-video-transport:not([hidden]) + #preview-label{display:none!important}
+
+/* Program shows playback progress without exposing a seek control on air. */
+.program-video-transport{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:4px 7px;margin:4px 0 6px;font:500 10px/1.2 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink,#252432)}
+.program-video-transport[hidden]{display:none!important}
+.program-video-transport progress{appearance:none;display:block;width:100%;height:4px;margin:0;border:0;border-radius:4px;overflow:hidden;background:var(--line,#e6e4ec);color:var(--accent,#7060d5)}
+.program-video-transport progress::-webkit-progress-bar{background:var(--line,#e6e4ec)}
+.program-video-transport progress::-webkit-progress-value{background:currentColor}
+.program-video-transport progress::-moz-progress-bar{background:currentColor}
+.program-video-actions{grid-column:1/-1;display:flex;gap:4px}
+.program-video-actions button{min-height:24px;padding:3px 7px!important;font-size:10px!important}
 
 /* Authored text keeps its line breaks in Preview, thumbnails, and the audience frame. */
 .stage .slide-text[data-text-layout]{box-sizing:border-box;padding:0;max-width:90%;width:84%;white-space:pre-wrap;}

@@ -7,10 +7,15 @@ const profile=fs.mkdtempSync(path.join(os.tmpdir(),'axiom-video-')),env={...proc
 (async()=>{let app;try{
  app=await _electron.launch({executablePath:process.env.AXIOM_DESKTOP_EXECUTABLE||path.join(__dirname,'release/win-unpacked/Axiom.exe'),env,timeout:60000});
  const p=await app.firstWindow();p.setDefaultTimeout(15000);await p.waitForFunction(()=>window.AxiomPremium&&typeof project!=='undefined'&&project);
- const chooser=p.waitForEvent('filechooser');await require('./desk-actions.cjs')(p,'media','Videos');await(await chooser).setFiles(path.resolve(fixture));await require('./desk-destination.cjs')(p);
+ const chooser=p.waitForEvent('filechooser');await require('./desk-actions.cjs')(p,'media','Videos');await(await chooser).setFiles(path.resolve(fixture));
  await p.waitForFunction(()=>slide()?.kind==='video');await p.waitForFunction(()=>document.querySelector('#preview video')?.readyState>=2);
- const cue=p.getByRole('slider',{name:'Preview video start time'});
- await p.getByRole('button',{name:'Play video preview'}).click();await p.waitForFunction(()=>document.querySelector('#preview video')?.currentTime>.3);console.log('PASS Preview MP4 playback');
+ const cue=p.getByRole('slider',{name:'Preview video playhead'});
+ await p.getByRole('button',{name:'Play video preview'}).click();await p.waitForFunction(()=>Number(document.querySelector('.preview-video-transport input')?.value)>1.1);
+ assert.notEqual(await p.locator('[data-preview-elapsed]').textContent(),'0:00');
+ assert.match(await p.locator('[data-preview-remaining]').textContent(),/^−0:[0-9]{2}$/);
+ assert.equal(await p.locator('.preview-cue-time').textContent(),'Go live from 0:00');
+ await p.getByRole('button',{name:'Pause video preview'}).click();
+ assert.equal(await p.locator('#preview video').evaluate(v=>v.paused),true);console.log('PASS Preview MP4 playback, moving playhead, elapsed and remaining timers');
  const liveBefore=await p.evaluate(()=>JSON.stringify(live));
  await cue.fill('1.25');await p.waitForFunction(()=>Math.abs(document.querySelector('#preview video')?.currentTime-1.25)<.1);
  assert.equal(await p.evaluate(()=>JSON.stringify(live)),liveBefore);

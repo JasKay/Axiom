@@ -21,3 +21,5 @@ The app ID, product name, user-data location and `presenter://app` origin stay u
 Packages are unsigned; Mac DMGs are not notarized. Operating systems may ask the user to verify the app. Native smoke tests do not replace rehearsal on physical projectors or verify OS trust dialogs. `release/` and `app/` are generated and must not be committed. Never commit signing keys or credentials.
 
 Desktop saves use `workspace.json` in the existing Axiom app data directory. The previous snapshot is retained as `workspace.json.previous`. Older IndexedDB data is read for migration and left intact. Recovery archives the original file before starting fresh. Native feature validation runs before publishing installers.
+
+For a candidate upgrading from 0.4.44, use the [desktop release rehearsal](../docs/DESKTOP-RELEASE-REHEARSAL.md). The native test script uses a disposable shared profile and does not replace the physical-display or installed-upgrade checks.

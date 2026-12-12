@@ -8,12 +8,43 @@ function save(){clearTimeout(saveTimer);$('save-status').textContent='Saving…'
 function mutate(fn,{skipDraw=false}={}){if(!project)throw Error('Your workspace is still opening.');history.push(clone(project));if(history.length>15)history.shift();future=[];fn();normaliseSelection();if(!skipDraw)draw();save();}
 function normaliseSelection(){AxiomPresentations.ensure(service());const visible=AxiomPresentations.entries(service());if(!visible.some(e=>e.id===selectedEntry))selectedEntry=visible[0]?.id||null;page=Math.max(0,Math.min(page,(item()?.slides.length||1)-1));}
 function historyStep(redo){const from=redo?future:history,to=redo?history:future;if(!from.length)return;to.push(clone(project));project=from.pop();normaliseSelection();draw();save();}
-function send(){if(live.slide?.kind==='camera')window.AxiomCamera?.prepare(live);const monitor=$('live-preview'),previousVideo=monitor.querySelector('video');const same=monitor.dataset.revision===live.revision;renderSlide(monitor,live.slide,live.black,false,live.clearText,same,live);monitor.dataset.revision=live.revision||'';const video=monitor.querySelector('video');if(video){video.muted=true;video.loop=loop;if(!same||video!==previousVideo)MediaFiles.playFromCue(video,live.videoStart,v=>v.play().catch(()=>{if(v.isConnected)notice('Video could not play. Try MP4 (H.264/AAC) or WebM.');}));}$('live-label').textContent=live.black?'Blackout':live.slide?.title||'Live';$('blackout').textContent=live.black?'Restore output · B':'Blackout · B';channel.postMessage({type:'state',state:live,muted,loop});window.dispatchEvent(new Event('axiom-output-change'));const liveService=project?.services.find(s=>s.id===liveCursor?.serviceId);if(liveService?.cloud)window.dispatchEvent(new CustomEvent('axiom-live-change',{detail:{cloud:liveService.cloud,entryId:liveCursor?.entryId,slideId:liveCursor?.slideId,black:live.black||live.clearText}}));}
+function send(){if(live.slide?.kind==='camera')window.AxiomCamera?.prepare(live);const monitor=$('live-preview'),previousVideo=monitor.querySelector('video');const same=monitor.dataset.revision===live.revision;renderSlide(monitor,live.slide,live.black,false,live.clearText,same,live);monitor.dataset.revision=live.revision||'';const video=monitor.querySelector('video');if(video){video.muted=true;video.loop=loop;if(!same||video!==previousVideo)MediaFiles.playFromCue(video,live.videoStart,v=>v.play().catch(()=>{if(v.isConnected)notice('Video could not play. Try MP4 (H.264/AAC) or WebM.');}));}bindProgramVideo(live.slide?.kind==='video'?video:null);$('live-label').textContent=live.black?'Blackout':live.slide?.title||'Live';$('blackout').textContent=live.black?'Restore output · B':'Blackout · B';channel.postMessage({type:'state',state:live,muted,loop});window.dispatchEvent(new Event('axiom-output-change'));const liveService=project?.services.find(s=>s.id===liveCursor?.serviceId);if(liveService?.cloud)window.dispatchEvent(new CustomEvent('axiom-live-change',{detail:{cloud:liveService.cloud,entryId:liveCursor?.entryId,slideId:liveCursor?.slideId,black:live.black||live.clearText}}));}
 channel.onmessage=e=>{if(e.data.type==='playback-status')$('playback-status').textContent=e.data.message||'';if(e.data.type==='ready')channel.postMessage({type:'state',state:live,muted,loop});window.dispatchEvent(new Event('axiom-output-change'));const liveService=project?.services.find(s=>s.id===liveCursor?.serviceId);if(liveService?.cloud)window.dispatchEvent(new CustomEvent('axiom-live-change',{detail:{cloud:liveService.cloud,entryId:liveCursor?.entryId,slideId:liveCursor?.slideId,black:live.black||live.clearText}}));};
 function go(){if(!slide())return;const videoStart=slide().kind==='video'?previewVideoStart():0;window.AxiomScriptureDesk?.clearActive();const draft=editorValue(),title=$('edit-item-title').value.trim();if(JSON.stringify(draft)!==JSON.stringify(slide())||(title&&title!==item().title))mutate(()=>{item().slides[page]=draft;if(title)item().title=title;});live={slide:clone(slide()),black:false,clearText:false,videoStart,revision:State.uid()};liveCursor={serviceId:service().id,deckId:service().activeDeckId,entryId:selectedEntry,slideId:slide().id,page};send();}
 function advance(delta){if(window.AxiomScriptureDesk?.advance(delta))return;if(!liveCursor)return;let source=project.services.find(s=>s.id===liveCursor.serviceId);if(!source?.entries.some(e=>e.id===liveCursor.entryId)){const moved=project.services.find(s=>s.entries.some(e=>e.id===liveCursor.entryId));if(moved){source=moved;liveCursor.serviceId=moved.id;liveCursor.deckId=moved.entries.find(e=>e.id===liveCursor.entryId).deckId;}}if(!source)return notice('The live service was removed. Select another page and Go Live.');const pages=State.pages(project,{...source,entries:AxiomPresentations.entries(source,liveCursor.deckId)});const current=pages.findIndex(p=>p.entryId===liveCursor.entryId&&p.slideId===liveCursor.slideId);if(current<0)return notice('The live page was removed. Select another page and Go Live.');const next=pages[Math.max(0,Math.min(pages.length-1,current+delta))];if(!next)return;liveCursor={serviceId:source.id,deckId:liveCursor.deckId,entryId:next.entryId,slideId:next.slideId,page:next.index};live={slide:clone(next.slide),black:false,clearText:false,revision:State.uid()};send();}
 function playback(action){channel.postMessage({type:'playback',action});const video=$('live-preview').querySelector('video');if(video){video.loop=loop;if(action==='pause')video.pause();if(action==='restart')video.currentTime=0;if(action==='play'||action==='restart')video.play().catch(()=>notice('Open the live screen to play this video.'));}}
-async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(options.target){const dest=service();if(dest.id!==options.target.serviceId||dest.activeDeckId!==options.target.deckId||dest.archived)throw Error('The presentation changed. Open the destination and try again.');if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');let result;mutate(()=>{const item={id:State.uid(),title,...(options.lyrics?{contentType:'lyrics'}:{}),slides:slides.map(s=>({...s,id:s.id||State.uid()}))};const entry=AxiomPresentations.attach(dest,item.id,State.uid,dest.activeDeckId);project.library.push(item);selectedEntry=entry.id;page=0;view='service';result={itemId:item.id,entryId:entry.id};});return result;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
+function editorInsertTarget(){
+ const dest=service(), entry=AxiomPresentations.entries(dest).find(e=>e.id===selectedEntry);
+ return {serviceId:dest.id,deckId:dest.activeDeckId,entryId:entry?.id};
+}
+function addNamedSection(title,target){
+ const dest=service();
+ if(dest.id!==target.serviceId||dest.activeDeckId!==target.deckId||dest.archived)throw Error('The presentation changed. Reopen Add section.');
+ if(project.library.length>=3000)throw Error('The content library is full.');
+ mutate(()=>{
+  const header={id:State.uid(),title,sectionHeader:true,slides:[]};
+  const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId:target.entryId});
+  project.library.push(header);selectedEntry=attached.id;page=0;view='service';
+ });
+}
+async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(options.target){const dest=service();if(dest.id!==options.target.serviceId||dest.activeDeckId!==options.target.deckId||dest.archived)throw Error('The presentation changed. Open the destination and try again.');const anchor=options.target.entryId&&AxiomPresentations.entries(dest).find(e=>e.id===options.target.entryId);
+ if(options.target.entryId&&!anchor)throw Error('The insertion point moved. Choose a new position.');
+ if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');
+ const anchorItem=anchor&&project.library.find(i=>i.id===anchor.itemId);
+ let result;mutate(()=>{
+  const fresh={id:State.uid(),title,...(options.lyrics?{contentType:'lyrics'}:{}),slides:slides.map(s=>({...s,id:s.id||State.uid()}))};
+  if(anchorItem?.sectionHeader&&!anchorItem.slides.length){
+   const placed=AxiomDeskContent.insertSlides(project,dest.id,dest.activeDeckId,anchor.id,fresh.slides,State.uid);
+   if(options.lyrics&&!options.keepSongSource)project.library.push(fresh);
+   selectedEntry=placed.entryId;page=0;
+   result={itemId:item().id,entryId:placed.entryId};
+  }else{
+   const attached=AxiomPresentations.attach(dest,fresh.id,State.uid,dest.activeDeckId,{entryId:anchor?.id});
+   project.library.push(fresh);selectedEntry=attached.id;page=0;
+   result={itemId:fresh.id,entryId:attached.id};
+  }
+  view='service';
+ });return result;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
 function openAsset(name){const dialog=$(name+'-dialog');if(!dialog.open)dialog.showModal();window.dispatchEvent(new CustomEvent('axiom-asset-open',{detail:name}));if(name==='bible')$('bible-query').focus();}
 function setView(next){if($('services-dialog')?.open)$('services-dialog').close();if(['bible','backgrounds'].includes(next)){openAsset(next);return;}if(next==='updates')next='service';view=next;document.body.dataset.proView=next;draw();window.dispatchEvent(new CustomEvent('axiom-view-change',{detail:next}));}
 function draw(){if(!project)return;document.body.dataset.proView=view;const s=AxiomPresentations.ensure(service());drawPresentationFolders();drawDeckControls();if(window.AxiomScriptures){const refs=AxiomScriptures.references(project,s),host=$('pro-scriptures');host.hidden=!refs.length;host.textContent=refs.length?'Scripture · '+refs.join(' · '):'';}$('services').replaceChildren();for(const entry of project.services){const option=document.createElement('option');option.value=entry.id;option.textContent=entry.name;$('services').append(option);}$('services').value=s.id;$('service-name').value=s.name;
@@ -39,8 +70,9 @@ previewTransport.className='preview-video-transport';
 previewTransport.hidden=true;
 previewTransport.setAttribute('role','group');
 previewTransport.setAttribute('aria-label','Video playback in Preview');
-previewTransport.innerHTML='<button class="preview-play" type="button" aria-label="Play video preview">▶</button><button class="preview-skip" type="button" aria-label="Skip back 5 seconds" title="Skip back 5 seconds">−5</button><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview video start time" title="Drag to set the start time for Go Live" disabled><button class="preview-skip" type="button" aria-label="Skip forward 5 seconds" title="Skip forward 5 seconds">+5</button><output aria-hidden="true">Start 0:00</output>';
-const [previewPlay,previewBack,previewSeek,previewNext,previewTime]=previewTransport.children;
+previewTransport.innerHTML='<button class="preview-play" type="button" aria-label="Play video preview">▶</button><button class="preview-skip" type="button" aria-label="Skip back 5 seconds" title="Skip back 5 seconds">−5</button><input type="range" min="0" max="1" step="0.01" value="0" aria-label="Preview video playhead" title="Drag to seek and set the Go Live start time" disabled><button class="preview-skip" type="button" aria-label="Skip forward 5 seconds" title="Skip forward 5 seconds">+5</button><span class="preview-video-times"><span data-preview-elapsed title="Time played">0:00</span><span data-preview-remaining title="Time remaining">−0:00</span></span><span class="preview-cue-time">Go live from 0:00</span>';
+const [previewPlay,previewBack,previewSeek,previewNext,previewTimes,previewCueTime]=previewTransport.children;
+const [previewElapsed,previewRemaining]=previewTimes.children;
 function cueTime(seconds){
  const whole=Math.floor(seconds);
  return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
@@ -70,26 +102,31 @@ function renderEditorPreview(s){
  const cue=previewCue;
  const updatePlay=()=>{
   const name=video.paused?'Play video preview':'Pause video preview';
-  previewPlay.textContent=video.paused?'▶':'Ⅱ';previewPlay.title=name;previewPlay.setAttribute('aria-label',name);
+  previewPlay.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="'+(video.paused?'M5 2.5 13 8l-8 5.5z':'M4 3h3v10H4zm5 0h3v10H9z')+'"/></svg>';
+  previewPlay.title=name;previewPlay.setAttribute('aria-label',name);
  };
- const updateCue=()=>{
-  previewSeek.value=String(cue.start);
-  const duration=Number.isFinite(video.duration)&&video.duration>0?' / '+cueTime(video.duration):'';
-  previewTime.value='Start '+cueTime(cue.start)+duration;
-  previewSeek.setAttribute('aria-valuetext','Start at '+cueTime(cue.start));
+ const updatePosition=()=>{
+  const available=Number.isFinite(video.duration)&&video.duration>0;
+  const position=available&&Number.isFinite(video.currentTime)?Math.min(video.duration,Math.max(0,video.currentTime)):0;
+  const remaining=available?cueTime(Math.ceil(Math.max(0,video.duration-position))):'—';
+  previewSeek.value=String(position);
+  previewElapsed.textContent=cueTime(position);
+  previewRemaining.textContent=available?'−'+remaining:remaining;
+  previewCueTime.textContent='Go live from '+cueTime(cue.start);
+  previewSeek.setAttribute('aria-valuetext',cueTime(position)+' elapsed'+(available?', '+remaining+' remaining':'')+', Go live from '+cueTime(cue.start));
  };
  const updateDuration=()=>{
   const available=Number.isFinite(video.duration)&&video.duration>0;
   for(const control of [previewPlay,previewBack,previewSeek,previewNext])control.disabled=!available;
   if(available)previewSeek.max=String(video.duration);
-  updateCue();
+  updatePosition();
  };
  const seekTo=time=>{
   if(previewCue!==cue||previewSeek.disabled||!Number.isFinite(time))return;
   video.pause();
   cue.start=Math.max(0,Math.min(time,Math.max(0,video.duration-.05)));
   video.currentTime=cue.start;
-  updateCue();
+  updatePosition();
  };
  previewPlay.onclick=()=>{if(video.paused){if(video.ended)video.currentTime=cue.start;video.play().catch(()=>{});}else video.pause();};
  previewBack.onclick=()=>seekTo(video.currentTime-5);
@@ -97,21 +134,58 @@ function renderEditorPreview(s){
  previewSeek.oninput=()=>seekTo(Number(previewSeek.value));
  previewSeek.onkeydown=e=>{
   const step=e.shiftKey?5:1;
-  const targets={ArrowLeft:cue.start-step,ArrowDown:cue.start-step,ArrowRight:cue.start+step,ArrowUp:cue.start+step,Home:0,End:video.duration};
+  const now=video.currentTime;
+  const targets={ArrowLeft:now-step,ArrowDown:now-step,ArrowRight:now+step,ArrowUp:now+step,Home:0,End:video.duration};
   if(!Object.hasOwn(targets,e.key))return;
   e.preventDefault();
   seekTo(targets[e.key]);
  };
- for(const event of ['play','pause','ended'])video.addEventListener(event,()=>{if(video.isConnected&&previewCue===cue)updatePlay();});
+ for(const event of ['play','pause','ended'])video.addEventListener(event,()=>{if(video.isConnected&&previewCue===cue){updatePlay();updatePosition();}});
+ for(const event of ['timeupdate','seeked'])video.addEventListener(event,()=>{if(video.isConnected&&previewCue===cue)updatePosition();});
  for(const event of ['loadedmetadata','durationchange'])video.addEventListener(event,()=>{if(previewCue===cue)updateDuration();});
  video.addEventListener('error',()=>{if(previewCue===cue)previewTransport.hidden=true;});
  updatePlay();updateDuration();
+}
+// Program mirrors the local on-air monitor. It never seeks the output on a click.
+const programVideoTransport=document.createElement('div');
+programVideoTransport.className='program-video-transport';
+programVideoTransport.hidden=true;
+programVideoTransport.setAttribute('role','group');
+programVideoTransport.setAttribute('aria-label','Program video playback');
+programVideoTransport.innerHTML='<span data-program-elapsed title="Time played">0:00</span><progress aria-label="Program video position" max="1" value="0"></progress><span data-program-remaining title="Time remaining">−0:00</span><div class="program-video-actions"><button type="button" data-program-action="play">Play</button><button type="button" data-program-action="pause">Pause</button><button type="button" data-program-action="restart">Restart</button></div>';
+const [programElapsed,programProgress,programRemaining,programActions]=programVideoTransport.children;
+const programControls=[...programActions.children];
+for(const control of programControls)control.onclick=()=>playback(control.dataset.programAction);
+let programVideo=null,programVideoEvents;
+function bindProgramVideo(video){
+ if(video===programVideo)return;
+ programVideoEvents?.abort();
+ programVideo=video;
+ programVideoTransport.hidden=!video;
+ if(!video)return;
+ // Desktop layout wraps the stage; other workspaces keep it directly in the monitor.
+ const stage=$('live-preview');
+ (stage.closest('.program-frame')||stage).after(programVideoTransport);
+ programVideoEvents=new AbortController();
+ const update=()=>{
+  const available=Number.isFinite(video.duration)&&video.duration>0&&!video.error;
+  const position=available&&Number.isFinite(video.currentTime)?Math.min(video.duration,Math.max(0,video.currentTime)):0;
+  const time=cueTime(position),remaining=available?cueTime(Math.ceil(Math.max(0,video.duration-position))):'—';
+  programProgress.max=available?video.duration:1;programProgress.value=position;
+  programProgress.setAttribute('aria-valuetext',time+' elapsed'+(available?', '+remaining+' remaining':''));
+  programElapsed.textContent=time;programRemaining.textContent=available?'−'+remaining:remaining;
+  programControls[0].disabled=!available||!video.paused;
+  programControls[1].disabled=!available||video.paused;
+  programControls[2].disabled=!available;
+ };
+ for(const type of ['loadedmetadata','durationchange','timeupdate','seeked','play','pause','ended','error'])video.addEventListener(type,update,{signal:programVideoEvents.signal});
+ update();
 }
 function drawEditor(){const s=slide();renderEditorPreview(s);$('edit-item-title').value=item()?.title||'';$('edit-title').value=s?.title||'';$('edit-text').value=s?.text||'';$('edit-footer').value=s?.footer||'';$('edit-bg').value=/^#[0-9a-f]{6}$/i.test(s?.bg)?s.bg:'#122039';$('edit-fg').value=/^#[0-9a-f]{6}$/i.test(s?.fg)?s.fg:'#ffffff';const size=Number(s?.font||44),sizePicker=$('edit-size');if(![...sizePicker.options].some(o=>Number(o.value)===size))sizePicker.add(new Option(String(size),String(size)));sizePicker.value=String(size);$('edit-align').value=s?.align||'center';$('edit-fit').value=s?.fit||'contain';window.dispatchEvent(new Event('axiom-editor-change'));}
 function editorValue(){if(!slide())return null;return {...slide(),title:$('edit-title').value.trim()||'Page '+(page+1),text:$('edit-text').value,footer:$('edit-footer').value,bg:slide()?.bg?.startsWith('linear-gradient(')&&$('edit-bg').value==='#122039'?slide().bg:$('edit-bg').value,fg:$('edit-fg').value,font:+$('edit-size').value,fontFamily:$('edit-font-family')?.value||slide().fontFamily||'DM Sans',fontWeight:+($('edit-font-weight')?.value||slide().fontWeight||400),fontStyle:$('edit-font-style')?.value||slide().fontStyle||'normal',lineHeight:Math.max(1,Math.min(2.5,+($('edit-line-height')?.value||slide().lineHeight||1.4))),letterSpacing:Math.max(-2,Math.min(10,+($('edit-letter-spacing')?.value||0))),align:$('edit-align').value,fit:$('edit-fit').value,...(window.AxiomTextPosition?AxiomTextPosition():{})};}
 for(const id of ['edit-text','edit-footer','edit-bg','edit-fg','edit-size','edit-align','edit-fit'])$(id).addEventListener('input',()=>renderEditorPreview(editorValue()));
 $('save-page').onclick=()=>{if(!slide())return;const next=editorValue(),title=$('edit-item-title').value.trim(),index=page;mutate(()=>{item().slides[index]=next;if(title)item().title=title;},{skipDraw:true});const card=$('slides').querySelectorAll('.slide-card')[index];if(card){renderSlide(card.querySelector('.stage'),next);const label=card.querySelector('small'),excerpt=card.querySelector('.file-excerpt');if(label)label.textContent=(index+1)+'. '+(next.title||next.kind);if(excerpt)excerpt.textContent=[next.text,next.footer].filter(Boolean).join(' · ')||next.title||next.kind;if(!live.black&&liveCursor?.slideId===next.id&&JSON.stringify(next)!==JSON.stringify(live.slide))card.classList.remove('is-live');}$('item-title').textContent=item()?.title||'Pages';const heading=document.querySelector('.desk-group[data-entry-id="'+CSS.escape(selectedEntry)+'"] .desk-group-heading>button');if(heading&&title)heading.textContent=title;renderEditorPreview(next);notice('Page updated. Saved locally in the background.');};
-function drawLibrary(){drawLibraryTargets();const scrollTop=$('library-grid').scrollTop;const term=$('library-search').value.toLowerCase(),type=$('library-type').value;$('library-grid').replaceChildren();const items=project.library.filter(i=>i.title.toLowerCase().includes(term)&&(type==='all'||i.slides.some(s=>s.kind===type)));if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='No content matches this search.';$('library-grid').append(p);}for(const i of items){const card=document.createElement('article');card.className='library-card';card.dataset.itemId=i.id;const stage=document.createElement('div');stage.className='stage';renderSlide(stage,i.slides[0]);const info=document.createElement('div');info.className='library-card-info';const h=document.createElement('h2');h.textContent=i.title;const meta=document.createElement('small');meta.textContent=i.slides.length+(i.slides.length===1?' page · ':' pages · ')+[...new Set(i.slides.map(s=>s.kind))].join(', ');const row=document.createElement('div');row.className='button-row';const add=document.createElement('button');add.textContent='Add to presentation';add.className='primary';add.onclick=()=>addLibraryImmediately(i);const elsewhere=document.createElement('button');elsewhere.className='library-add-elsewhere';elsewhere.textContent='Elsewhere';elsewhere.title='Choose a different service or presentation';elsewhere.onclick=()=>chooseLibraryDestination(i);const del=document.createElement('button');del.textContent='×';del.className='danger';del.setAttribute('aria-label','Delete '+i.title);del.title='Delete from library';del.onclick=()=>{if(project.services.some(s=>s.entries.some(e=>e.itemId===i.id)))return notice('Remove this item from every service before deleting it from the library.');mutate(()=>project.library=project.library.filter(x=>x.id!==i.id));};stage.tabIndex=0;stage.setAttribute('role','button');stage.setAttribute('aria-label','Preview '+i.title);stage.onclick=()=>openLibraryPreview(i,add);stage.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openLibraryPreview(i,add);}};row.append(add,elsewhere,del);const destination=document.createElement('small');destination.className='library-add-context';destination.textContent=libraryDestinationLabel();destination.title=destination.textContent;add.setAttribute('aria-label','Add '+i.title+' to '+destination.textContent);info.append(h,meta,row,destination);const excerpt=document.createElement('p');excerpt.className='file-excerpt';excerpt.textContent=i.slides.map(s=>s.text||s.title||s.kind).join(' · ');info.append(excerpt);card.append(stage,info);$('library-grid').append(card);}$('library-grid').scrollTop=scrollTop;}
+function drawLibrary(){drawLibraryTargets();const scrollTop=$('library-grid').scrollTop;const term=$('library-search').value.toLowerCase(),type=$('library-type').value;$('library-grid').replaceChildren();const items=project.library.filter(i=>!i.sectionHeader&&i.title.toLowerCase().includes(term)&&(type==='all'||i.slides.some(s=>s.kind===type)));if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='No content matches this search.';$('library-grid').append(p);}for(const i of items){const card=document.createElement('article');card.className='library-card';card.dataset.itemId=i.id;const stage=document.createElement('div');stage.className='stage';renderSlide(stage,i.slides[0]);const info=document.createElement('div');info.className='library-card-info';const h=document.createElement('h2');h.textContent=i.title;const meta=document.createElement('small');meta.textContent=i.slides.length+(i.slides.length===1?' page · ':' pages · ')+[...new Set(i.slides.map(s=>s.kind))].join(', ');const row=document.createElement('div');row.className='button-row';const add=document.createElement('button');add.textContent='Add to presentation';add.className='primary';add.onclick=()=>addLibraryImmediately(i);const elsewhere=document.createElement('button');elsewhere.className='library-add-elsewhere';elsewhere.textContent='Elsewhere';elsewhere.title='Choose a different service or presentation';elsewhere.onclick=()=>chooseLibraryDestination(i);const del=document.createElement('button');del.textContent='×';del.className='danger';del.setAttribute('aria-label','Delete '+i.title);del.title='Delete from library';del.onclick=()=>{if(project.services.some(s=>s.entries.some(e=>e.itemId===i.id)))return notice('Remove this item from every service before deleting it from the library.');mutate(()=>project.library=project.library.filter(x=>x.id!==i.id));};stage.tabIndex=0;stage.setAttribute('role','button');stage.setAttribute('aria-label','Preview '+i.title);stage.onclick=()=>openLibraryPreview(i,add);stage.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();openLibraryPreview(i,add);}};row.append(add,elsewhere,del);const destination=document.createElement('small');destination.className='library-add-context';destination.textContent=libraryDestinationLabel();destination.title=destination.textContent;add.setAttribute('aria-label','Add '+i.title+' to '+destination.textContent);info.append(h,meta,row,destination);const excerpt=document.createElement('p');excerpt.className='file-excerpt';excerpt.textContent=i.slides.map(s=>s.text||s.title||s.kind).join(' · ');info.append(excerpt);card.append(stage,info);$('library-grid').append(card);}$('library-grid').scrollTop=scrollTop;}
 $('library-search').oninput=drawLibrary;$('library-type').onchange=drawLibrary;
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));$('bible-shortcut').onclick=()=>openAsset('bible');$('background-shortcut').onclick=()=>openAsset('backgrounds');$('shared-plans').onclick=()=>openAsset('shared-plans');document.querySelectorAll('[data-close-asset]').forEach(button=>button.onclick=()=>$(button.dataset.closeAsset+'-dialog').close());
 $('services').onchange=()=>{project.activeServiceId=$('services').value;selectedEntry=null;page=0;normaliseSelection();draw();save();};
@@ -122,11 +196,11 @@ $('delete-service').onclick=()=>deleteLocalService(service().id);
 $('new-page').onclick=async()=>{const added=await addItem(State.nextName('New page',project.library.map(i=>i.title)),[State.newTextSlide()]);if(added?.entryId)window.AxiomPremium?.openEditor();else if(added?.itemId)window.AxiomPremium?.editContent(added.itemId);};$('add-slide').onclick=()=>{if(!item())return;mutate(()=>{item().slides.push(State.newSlide());page=item().slides.length-1;});};
 $('duplicate-slide').onclick=()=>{if(slide())mutate(()=>{item().slides.splice(page+1,0,{...clone(slide()),id:State.uid()});page++;});};$('delete-slide').onclick=()=>{if(!slide())return;mutate(()=>{AxiomCuration.deleteSlide(project,service().id,selectedEntry,slide().id,State.uid);});};
 for(const [id,delta]of [['slide-up',-1],['slide-down',1]])$(id).onclick=()=>{if(selectedPageIds().length>1)return shiftSelectedPages(delta);if(item()&&page+delta>=0&&page+delta<item().slides.length)mutate(()=>{State.move(item().slides,page,page+delta);page+=delta;});};
-$('duplicate-item').onclick=()=>{if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
+$('duplicate-item').onclick=()=>{if(item()?.sectionHeader&&!item().slides.length)return run(()=>addNamedSection(item().title+' (copy)',editorInsertTarget()));if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
 $('new-lyrics').onclick=()=>$('lyrics-dialog').showModal();$('create-lyrics').onclick=async()=>{const texts=Model.lyricSlides($('lyrics-text').value);if(!texts.length)return notice('Enter some lyrics or text.');const added=await addItem($('lyrics-title').value.trim()||'Untitled song',texts.map((t,i)=>({...State.lyricSlide(t),title:'Page '+(i+1)})),{lyrics:true});if(added===null)return;$('lyrics-dialog').close();$('lyrics-title').value='';$('lyrics-text').value='';};
 function pick(accept,multiple=false){return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept=accept;input.multiple=multiple;input.onchange=()=>resolve([...input.files]);input.oncancel=()=>resolve([]);input.click();});}
 const readData=(file,type=MediaFiles.type(file))=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read '+file.name));r.readAsDataURL(type?file.slice(0,file.size,type):file);});
-async function importMedia(kind,replace=false,options={}){const files=await pick(kind==='video'?'video/*':kind==='image'?'image/*':'image/*,video/*',!replace);for(const f of files){if(!window.desktopShell?.importMedia&&f.size>100*1024*1024)throw Error('Use the desktop app for local files larger than 100 MB.');const type=MediaFiles.type(f),actual=type.startsWith('video/')?'video':type.startsWith('image/')?'image':null;if(!actual)throw Error('Choose an image or video file');const local=window.desktopShell?.importMedia?await desktopShell.importMedia(f):null;if(!local&&f.size>100*1024*1024)throw Error('Choose this file from your computer to import it locally.');const src=local?.src||await readData(f,type);if(actual==='image'){const image=new Image();image.src=src;try{await image.decode();}catch{throw Error('This image format could not be opened. Use JPG, PNG or WebP.');}}if(replace&&slide()){mutate(()=>{item().slides[page]={...slide(),kind:actual,src,title:f.name};});}else await addItem(f.name,[{...State.newSlide(''),kind:actual,src,title:f.name,bg:'#000'}],options);}return files.length;}
+async function importMedia(kind,replace=false,options={}){let target=options.target;const files=await pick(kind==='video'?'video/*':kind==='image'?'image/*':'image/*,video/*',!replace);for(const f of files){if(!window.desktopShell?.importMedia&&f.size>100*1024*1024)throw Error('Use the desktop app for local files larger than 100 MB.');const type=MediaFiles.type(f),actual=type.startsWith('video/')?'video':type.startsWith('image/')?'image':null;if(!actual)throw Error('Choose an image or video file');const local=window.desktopShell?.importMedia?await desktopShell.importMedia(f):null;if(!local&&f.size>100*1024*1024)throw Error('Choose this file from your computer to import it locally.');const src=local?.src||await readData(f,type);if(actual==='image'){const image=new Image();image.src=src;try{await image.decode();}catch{throw Error('This image format could not be opened. Use JPG, PNG or WebP.');}}if(replace&&slide()){mutate(()=>{item().slides[page]={...slide(),kind:actual,src,title:f.name};});}else{const added=await addItem(f.name,[{...State.newSlide(''),kind:actual,src,title:f.name,bg:'#000'}],{...options,target});if(target&&added?.entryId)target={...target,entryId:added.entryId};}}return files.length;}
 $('import-images').onclick=()=>run(()=>importMedia('image'));$('import-videos').onclick=()=>run(()=>importMedia('video'));$('replace-media').onclick=()=>run(()=>importMedia('any',true));
 async function importSlideDocument(options={}){const [file]=await pick('.pdf,.pptx');if(!file)return null;if(file.size>60*1024*1024)throw Error('Import documents below 60 MB');const progress=$('progress-dialog');if(!options.onProgress)progress.showModal();try{const {importDocument}=await import('./documents.js');const slides=await importDocument(file,options.onProgress||((percent,message)=>{$('import-progress').value=percent;$('progress-detail').textContent=message;}));const added=await addItem(file.name,slides,options);if(added===null)return null;notice(file.name.toLowerCase().endsWith('.pptx')?'PowerPoint imported as still pages. Check the result before presenting.':view==='library'?'PDF pages added to your content library.':'PDF pages added to your presentation.');return true;}finally{if(progress.open&&!options.onProgress)progress.close();}}
 $('import-documents').onclick=()=>run(()=>importSlideDocument());
@@ -165,7 +239,7 @@ $('search-bible').onclick=()=>run(async()=>{
  }finally{if(stamp===bibleSearchRevision){$('search-bible').disabled=false;$('search-bible').textContent='Search';}}
 });
 $('bible-query').onkeydown=e=>{if(e.key==='Enter')$('search-bible').click();};
-function addBiblePassage(){return run(async()=>{if(!foundCanPresent)return;const selected=[...$('bible-results').querySelectorAll('input:checked')].map(c=>found[+c.dataset.index]);if(!selected.length)return notice('Select at least one verse.');const options=$('bible-view').closest('#next-bible-panel')?{target:{serviceId:service().id,deckId:service().activeDeckId}}:{};const added=await addItem($('bible-query').value.trim(),selected.map(v=>State.scriptureSlide(v,foundTranslation)),options);if(added===null)return;if($('bible-dialog').open)$('bible-dialog').close();});}
+function addBiblePassage(){return run(async()=>{if(!foundCanPresent)return;const selected=[...$('bible-results').querySelectorAll('input:checked')].map(c=>found[+c.dataset.index]);if(!selected.length)return notice('Select at least one verse.');const options=$('bible-view').closest('#next-bible-panel')?{target:editorInsertTarget()}:{};const added=await addItem($('bible-query').value.trim(),selected.map(v=>State.scriptureSlide(v,foundTranslation)),options);if(added===null)return;if($('bible-dialog').open)$('bible-dialog').close();});}
 $('add-bible').onclick=addBiblePassage;
 $('go-live').onclick=go;$('next').onclick=()=>advance(1);$('previous').onclick=()=>advance(-1);$('blackout').onclick=()=>{live.black=!live.black;send();};$('clear-text').onclick=()=>{live.clearText=!live.clearText;send();$('clear-text').textContent=live.clearText?'Restore text':'Clear text';};
 for(const action of ['play','pause','restart'])$(action).onclick=()=>playback(action);

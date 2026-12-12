@@ -30,7 +30,7 @@ test('the inspector shows exactly one tool and retains a reliable Go Live action
 test('section actions remain reachable in Prepare and Present and use the real move dialog',async()=>{const {w,d,close}=await open();try{for(const mode of ['prepare','present']){w.AxiomNext.mode(mode);d.querySelector('.next-section-actions').open=true;assert.ok(d.querySelector('.next-section-menu>#move-item'));d.getElementById('move-item').click();assert.ok(d.getElementById('move-content-dialog').open);d.getElementById('move-content-dialog').close();assert.equal(d.querySelector('.next-section-actions').open,false);}}finally{close();}});
 
 test('approved inspector edits the real saved slide and notes privately, with Undo and explicit Go live',async()=>{const {w,d,close}=await open();try{d.getElementById('go-live').click();const onAir=w.eval('JSON.stringify(live)');const input=d.getElementById('next-slide-text');input.value='Prepared in the real inspector';input.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().text'),input.value);assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('next-notes-tab').click();const notes=d.getElementById('next-slide-notes');notes.value='Pause before this cue';notes.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().notes'),notes.value);w.eval('State.validate(structuredClone(project))');d.getElementById('next-undo').click();assert.notEqual(w.eval('slide().notes'),'Pause before this cue');assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('go-live').click();assert.equal(w.eval('live.slide.text'),'Prepared in the real inspector');}finally{close();}});
-test('Canvas, All slides, templates and sequence navigation use one production selection without broadcasting',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Second section',slides:[State.newSlide('Second section cue')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);});go();");const onAir=w.eval('JSON.stringify(live)');d.getElementById('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));d.getElementById('next-canvas-view').click();assert.equal(d.body.dataset.nextView,'canvas');d.querySelector('.next-preview-steps button:last-child').click();assert.equal(w.eval('slide().text'),'Second section cue');d.querySelector('[aria-label="Dawn background"]').click();assert.equal(w.eval('slide().design'),'dawn');assert.equal(w.eval('slide().fontFamily'),'Sora');assert.equal(w.eval('JSON.stringify(live)'),onAir);assert.equal(d.getElementById('next-service-switch').getAttribute('aria-label'),'Services');w.eval("setView('library')");assert.equal(d.getElementById('next-assets').getAttribute('aria-expanded'),'true');assert.equal(d.body.dataset.nextLibraryTab,'content');}finally{close();}});
+test('Canvas, All slides, templates and sequence navigation use one production selection without broadcasting',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Second section',slides:[State.newSlide('Second section cue')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);});go();");const onAir=w.eval('JSON.stringify(live)');d.getElementById('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));d.getElementById('next-canvas-view').click();assert.equal(d.body.dataset.nextView,'canvas');d.querySelector('.next-preview-steps button:last-child').click();assert.equal(w.eval('slide().text'),'Second section cue');d.querySelector('[aria-label="Dawn background"]').click();assert.equal(w.eval('slide().bg'),'#382749');assert.equal(w.eval('slide().fontFamily'),'Sora');assert.equal(w.eval('JSON.stringify(live)'),onAir);assert.equal(d.getElementById('next-service-switch').getAttribute('aria-label'),'Services');w.eval("setView('library')");assert.equal(d.getElementById('next-assets').getAttribute('aria-expanded'),'true');assert.equal(d.body.dataset.nextLibraryTab,'content');}finally{close();}});
 
 test('the Songs shelf adds an independent copy to the open presentation without changing Live',async()=>{
  const {w,d,close}=await open();try{
@@ -134,7 +134,7 @@ test('Media houses the real library inside the left pane without moving the canv
   assert.equal(sidebar.querySelector('.next-current').hidden,true);
   $('next-library-backgrounds').click();assert.equal(d.body.dataset.nextLibraryTab,'backgrounds');
   d.querySelector('[aria-label="Apply Dawn background"]').click();
-  assert.equal(w.eval('slide().design'),'dawn');assert.equal(w.eval('JSON.stringify(live)'),before);
+  assert.equal(w.eval('slide().bg'),'#382749');assert.equal(w.eval('JSON.stringify(live)'),before);
   $('next-library-content').click();assert.equal(d.body.dataset.nextLibraryTab,'content');
   assert.ok(library.contains($('library-grid'))&&library.contains($('desk-add-content')));
   $('next-media-close').click();assert.equal(sidebar.hidden,true);assert.equal(library.hidden,true);
@@ -176,7 +176,7 @@ test('compact Add group leaves slide actions off the canvas and reachable from a
   $('go-live').click();const live=w.eval('JSON.stringify(live)');
   const card=d.querySelector('.slide-card');
   card.dispatchEvent(new w.KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}));
-  assert.equal($('next-page-actions').hidden,false);assert.equal(d.activeElement,$('next-select'));
+  assert.equal($('next-page-actions').hidden,false);assert.equal(d.activeElement,$('next-format-selection'));
   $('next-select').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   assert.equal($('next-page-actions').hidden,true);assert.equal(d.activeElement,card);
   card.dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:160,clientY:200}));
@@ -277,12 +277,73 @@ test('video timeline cues the selected preview privately and hands the start to 
   assert.equal(seek.disabled,false);
   seek.value='3.25';seek.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(preview.currentTime,3.25);
   assert.equal(w.eval('JSON.stringify(live)'),before);
-  w.eval('drawEditor()');assert.equal($('preview').querySelector('video'),preview);assert.equal(preview.currentTime,3.25);
+  preview.currentTime=6.4;preview.dispatchEvent(new w.Event('timeupdate'));
+  assert.equal(Number(seek.value),6.4);
+  assert.equal(d.querySelector('[data-preview-elapsed]').textContent,'0:06');
+  assert.equal(d.querySelector('[data-preview-remaining]').textContent,'−0:06');
+  assert.equal(d.querySelector('.preview-cue-time').textContent,'Go live from 0:03');
+  assert.equal(w.eval('JSON.stringify(live)'),before);
+  w.eval('drawEditor()');assert.equal($('preview').querySelector('video'),preview);assert.equal(preview.currentTime,6.4);
   $('go-live').click();assert.equal(w.eval('live.videoStart'),3.25);assert.equal($('live-preview').querySelector('video').currentTime,3.25);
+  const program=d.querySelector('.program-video-transport'),liveVideo=$('live-preview').querySelector('video');
+  assert.equal(program.hidden,false);
+  assert.equal(program.querySelector('input'),null,'Program is read-only, not a seek control');
+  liveVideo.currentTime=7.2;liveVideo.dispatchEvent(new w.Event('timeupdate'));
+  assert.equal(program.querySelector('progress').value,7.2);
+  assert.equal(program.querySelector('[data-program-elapsed]').textContent,'0:07');
+  assert.equal(program.querySelector('[data-program-remaining]').textContent,'−0:05');
+  assert.equal(Number(seek.value),6.4,'Program timing is independent of Preview');
   const videoEntry=w.eval("selectedEntry");
   w.eval("selectedEntry=AxiomPresentations.entries(service())[0].id;page=0;drawEditor();");
   assert.equal(seek.parentNode.hidden,true);
   w.eval("selectedEntry="+JSON.stringify(videoEntry)+";drawEditor();");assert.equal(seek.value,'0');
   assert.equal(w.eval('live.videoStart'),3.25);
+ }finally{close();}
+});
+
+
+test('canvas properties and Assets share the same independent cross-section selection',async()=>{
+ const {w,d,close}=await open();const $=id=>d.getElementById(id);
+ const click=(el,options={})=>el.dispatchEvent(new w.MouseEvent('click',{bubbles:true,cancelable:true,...options}));
+ const thumb=(entry,index=0)=>d.querySelectorAll('.desk-group[data-entry-id="'+entry+'"] :is(.slide-card,.desk-group-slides>button)')[index];
+ try {
+  w.eval(`mutate(()=>{
+   const content=item();content.slides[0].fontFamily='Georgia';content.slides[0].font=34;content.slides[0].text='First';
+   content.slides.push({...State.newTextSlide('Unselected'),font:20});
+   const second={id:State.uid(),title:'Second',slides:[{...State.newTextSlide('Second'),font:52}]};
+   project.library.push(second);AxiomPresentations.attach(service(),second.id,State.uid);
+   project.playlists=[{id:State.uid(),name:'Saved content',itemIds:[content.id]}];
+   const backup={id:State.uid(),name:'Another service',entries:[]};AxiomPresentations.ensure(backup);AxiomPresentations.attach(backup,content.id,State.uid);project.services.push(backup);
+   project.backgrounds=[{id:State.uid(),name:'Test photo',src:'data:image/png;base64,iVBORw0KGgo='}];
+  });go();`);
+  const [first,second]=JSON.parse(w.eval('JSON.stringify(AxiomPresentations.entries(service()).map(e=>e.id))'));
+  const onAir=w.eval('JSON.stringify(live)'),state=()=>JSON.parse(w.eval(`JSON.stringify(AxiomNext.refs().map(r=>[r.slide.text,r.slide.fontFamily,r.slide.font,r.slide.bg,r.slide.bgImage||null]))`));
+  $('next-grid-view').click();click(thumb(first));click(thumb(second),{ctrlKey:true});
+  assert.equal(w.AxiomNext.picked.size,2);
+  thumb(first).dispatchEvent(new w.MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
+  $('next-format-selection').click();
+  assert.equal($('next-slide-context').textContent,'2 slides selected');
+  assert.equal($('next-slide-text').parentElement.hidden,true);
+  assert.equal($('next-slide-font').value,'');
+  $('next-slide-font').value='Manrope';$('next-slide-font').dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.deepEqual(state().map(s=>s.slice(0,3)),[['First','Manrope',34],['Unselected','Inter',20],['Second','Manrope',52]]);
+  const size=$('next-slide-size');size.value='60';size.dispatchEvent(new w.Event('input',{bubbles:true}));size.dispatchEvent(new w.Event('change',{bubbles:true}));
+  assert.deepEqual(state().map(s=>s[2]),[60,20,60]);
+  $('next-assets').click();$('next-library-backgrounds').click();
+  assert.equal($('next-asset-target').textContent,'2 slides selected');
+  d.querySelector('[aria-label="Apply After hours background"]').click();
+  assert.deepEqual(state().map(s=>s.slice(1,4)),[['Manrope',60,'#192334'],['Inter',20,'#382749'],['Manrope',60,'#192334']]);
+  d.querySelector('[aria-label="Apply Test photo photo background"]').click();
+  assert.deepEqual(state().map(s=>s[4]),['data:image/png;base64,iVBORw0KGgo=',null,'data:image/png;base64,iVBORw0KGgo=']);
+  $('next-library-props').click();
+  d.querySelector('[aria-label="Apply Warm paper prop"]').click();
+  assert.deepEqual(state().map(s=>s.slice(1)),[['Georgia',36,'#e9dfce',null],['Inter',20,'#382749',null],['Georgia',36,'#e9dfce',null]]);
+  assert.deepEqual(JSON.parse(w.eval('JSON.stringify(project.library.find(i=>i.id===project.playlists[0].itemIds[0]).slides.map(s=>[s.fontFamily,s.font]))')),[['Georgia',34],['Inter',20]]);
+  assert.equal(w.eval("project.library.find(i=>i.id===project.services.find(s=>s.name==='Another service').entries[0].itemId).slides[0].font"),34);
+  assert.equal(w.eval('JSON.stringify(live)'),onAir);
+  $('next-undo').click();
+  assert.deepEqual(state().map(s=>s[4]),['data:image/png;base64,iVBORw0KGgo=',null,'data:image/png;base64,iVBORw0KGgo=']);
+  assert.equal(w.eval('JSON.stringify(live)'),onAir);
+  w.eval('State.validate(structuredClone(project))');
  }finally{close();}
 });

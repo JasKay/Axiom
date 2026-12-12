@@ -1,7 +1,9 @@
-# Axiom Pro 0.4.44
+# Axiom Pro 0.4.45
 
-- Running Order, Songs, Bible, Messages, Assets, Settings, and Add use the same compact left panel, leaving the slide canvas clear.
-- Choose one tool at a time in the right inspector. Go Live remains easy to find from Preview.
-- Create readable text and lyric slides. Cue a video at the exact point you want it to start.
+- Change properties, backgrounds or preset styles on one slide or several at once, without changing what's on air.
+- Keep lyric phrasing and capitalization, fit long lines more cleanly, and improve readability over bright backgrounds.
+- Add named headings without blank slides. Drop songs and assets at the precise insertion point.
+- See elapsed and remaining video time, drag to cue in Preview, and control playback separately in Live.
+- Keep long Scripture references clear of the passage text.
 
-Windows supports the installer and portable ZIP. Mac has separate Apple Silicon and Intel DMGs.
+The regular Axiom app retains its name and existing workspace. Windows is available as an installer and portable ZIP; Mac has separate Apple Silicon and Intel DMGs.
