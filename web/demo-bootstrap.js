@@ -19,6 +19,7 @@
   const tools=document.querySelector('.header-tools'),reset=document.createElement('button');reset.textContent='Reset sample';reset.className='quiet';reset.onclick=()=>{if(confirm('Reset this sample service? Your personal workspace is unaffected.')){resetting=true;reviewStorage.removeItem(projectKey);location.reload();}};tools.prepend(reset);
   const mode=document.querySelector('.desk-workspace-mode');if(mode){mode.textContent='Sample workspace';mode.disabled=true;}
   document.querySelector('.desk-ai')?.remove();document.getElementById('bible-version').value='WEB';document.getElementById('bible-version').dispatchEvent(new Event('change'));
-  const ready=()=>{if(typeof project==='undefined'||!project)return;document.getElementById('save-status').textContent='Review · sample changes saved in this browser';window.parent.postMessage({type:'axiom-demo-ready'},location.origin);};window.addEventListener('axiom-project-change',ready);ready();
+  const saved=()=>{document.getElementById('save-status').textContent='Review · sample changes saved in this browser';};
+  const ready=()=>{if(typeof project==='undefined'||!project)return;window.parent.postMessage({type:'axiom-demo-ready'},location.origin);};window.addEventListener('axiom-project-change',ready);window.addEventListener('axiom-service-saved',saved);saved();ready();
  }};
 })();
