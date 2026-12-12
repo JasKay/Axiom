@@ -4,3 +4,30 @@ test('cross-section slide moves preserve other uses and keep the on-air source s
 test('moving the last slide removes the empty section and keeps its library source',()=>{const {p,s,from,to,source}=fixture();source.slides.splice(1);Content.moveSlide(p,s.id,from.id,source.slides[0].id,to.id,null,State.uid);assert.equal(s.entries.some(e=>e.id===from.id),false);assert.equal(p.library.find(i=>i.id===source.id).slides.length,1);State.validate(p);});
 test('library insertion targets a section without altering the library source or its other services',()=>{const {p,s,from,to,source,target}=fixture(),saved=structuredClone(source);const second=State.create().services[0];second.entries=[{id:State.uid(),itemId:target.id}];p.services.push(second);Content.insert(p,s.id,s.activeDeckId,source.id,to.id,State.uid);assert.deepEqual(source,saved);assert.equal(target.slides.length,1);assert.equal(p.library.find(i=>i.id===to.itemId).slides.length,3);State.validate(p);});
 test('invalid slide moves leave content unchanged',()=>{const {p,s,from,to}=fixture(),before=JSON.stringify(p);assert.throws(()=>Content.moveSlide(p,s.id,from.id,'missing',to.id,null,State.uid));assert.equal(JSON.stringify(p),before);});
+test('positioned inserts preserve the order before/after the selected slide and do not rewrite saved songs',()=>{
+ const {p,s,from,to,source,target}=fixture();
+ const original=structuredClone(source);
+ p.playlists=[{id:State.uid(),name:'Sunday songs',itemIds:[source.id]}];
+ const selected=source.slides[0].id;
+ Content.insert(p,s.id,s.activeDeckId,target.id,from.id,State.uid,{afterId:selected});
+ const populated=p.library.find(i=>i.id===from.itemId);
+ assert.deepEqual(populated.slides.map(x=>x.text),[original.slides[0].text,'Song','Second']);
+ assert.deepEqual(source,original);
+ Content.insert(p,s.id,s.activeDeckId,target.id,from.id,State.uid,{beforeId:selected});
+ assert.deepEqual(populated.slides.map(x=>x.text),['Song',original.slides[0].text,'Song','Second']);
+ const fresh=Content.insert(p,s.id,s.activeDeckId,target.id,null,State.uid,{slot:{entryId:to.id,before:true}});
+ assert.equal(s.entries[1].id,fresh.entryId);
+ assert.notEqual(fresh.slideId,target.slides[0].id);
+ State.validate(p);
+});
+test('named sections survive saves and do not contribute a playable blank slide',()=>{
+ const {p,s,from}=fixture(),h={id:State.uid(),title:'Intermission',sectionHeader:true,slides:[]};
+ const e=Decks.attach(s,h.id,State.uid,s.activeDeckId,{entryId:from.id});
+ p.library.push(h);
+ const restored=State.validate(JSON.parse(JSON.stringify(p)));
+ assert.equal(restored.services[0].entries[1].id,e.id);
+ assert.equal(State.pages(restored).some(x=>x.entryId===e.id),false);
+ const wrong=structuredClone(p);
+ delete wrong.library.find(i=>i.id===h.id).sectionHeader;
+ assert.throws(()=>State.validate(wrong),/Invalid library item/);
+});

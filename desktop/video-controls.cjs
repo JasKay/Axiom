@@ -1,8 +1,17 @@
 'use strict';
 const assert=require('node:assert/strict');
 module.exports=async(app,p)=>{const popup=app.waitForEvent('window');await p.locator('#open-output').click();const out=await popup;try{
- const liveBefore=await p.evaluate(()=>JSON.stringify(live)),cue=p.getByRole('slider',{name:'Preview video start time'});
+ const liveBefore=await p.evaluate(()=>JSON.stringify(live)),cue=p.getByRole('slider',{name:'Preview video playhead'});
  await p.waitForFunction(()=>document.querySelector('#preview video')?.readyState>=2);
+ await p.getByRole('button',{name:'Play video preview'}).click();
+ await p.waitForFunction(()=>Number(document.querySelector('.preview-video-transport input')?.value)>1.1);
+ assert.notEqual(await p.locator('[data-preview-elapsed]').textContent(),'0:00');
+ assert.notEqual(await p.locator('[data-preview-remaining]').textContent(),'−0:08');
+ assert.equal(await p.locator('.preview-cue-time').textContent(),'Go live from 0:00');
+ await p.getByRole('button',{name:'Pause video preview'}).click();
+ assert.equal(await p.locator('#preview video').evaluate(v=>v.paused),true);
+ assert.equal(await p.evaluate(()=>JSON.stringify(live)),liveBefore);
+ await cue.focus();await cue.press('Home');
  const forward=p.getByRole('button',{name:'Skip forward 5 seconds'}),backward=p.getByRole('button',{name:'Skip back 5 seconds'});
  await forward.click();assert.equal(Number(await cue.inputValue()),5);
  await backward.click();assert.equal(Number(await cue.inputValue()),0);
@@ -20,4 +29,7 @@ module.exports=async(app,p)=>{const popup=app.waitForEvent('window');await p.loc
  await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([view,selector])=>view.waitForFunction(({selector,start})=>{
   const video=document.querySelector(selector);return video&&!video.paused&&video.currentTime>=start-.12;
  },{selector,start})));
- await p.evaluate(()=>playback('pause'));await out.waitForFunction(()=>document.querySelector('#screen video')?.paused);assert.equal(await p.locator('#live-preview video').evaluate(v=>v.paused),true);await p.evaluate(()=>playback('restart'));await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([page,selector])=>page.waitForFunction(s=>document.querySelector(s)?.currentTime>.2&&!document.querySelector(s).paused,selector)));await p.evaluate(()=>{live.clearText=true;send();});assert.equal(await p.locator('#live-preview video').evaluate(v=>v.paused),false);await p.evaluate(()=>{live.black=true;send();});await out.waitForFunction(()=>!document.querySelector('#screen video'));await p.evaluate(()=>{live.black=false;send();});await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([page,selector])=>page.waitForFunction(s=>document.querySelector(s)?.currentTime>.2,selector)));}finally{await out.close();}};
+ const program=p.getByRole('group',{name:'Program video playback'});
+ await program.waitFor();
+ await p.waitForFunction(t=>document.querySelector('.program-video-transport progress')?.value>=t,start);
+ await program.getByRole('button',{name:'Pause'}).click();await out.waitForFunction(()=>document.querySelector('#screen video')?.paused);assert.equal(await p.locator('#live-preview video').evaluate(v=>v.paused),true);await p.evaluate(()=>playback('restart'));await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([page,selector])=>page.waitForFunction(s=>document.querySelector(s)?.currentTime>.2&&!document.querySelector(s).paused,selector)));await p.evaluate(()=>{live.clearText=true;send();});assert.equal(await p.locator('#live-preview video').evaluate(v=>v.paused),false);await p.evaluate(()=>{live.black=true;send();});await out.waitForFunction(()=>!document.querySelector('#screen video'));await p.evaluate(()=>{live.black=false;send();});await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([page,selector])=>page.waitForFunction(s=>document.querySelector(s)?.currentTime>.2,selector)));}finally{await out.close();}};

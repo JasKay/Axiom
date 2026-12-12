@@ -4,7 +4,7 @@ const get=id=>document.getElementById(id);
 const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
 const button=(text,action,id)=>{const n=el('button','next-button',text);n.type='button';n.onclick=action;if(id)n.id=id;return n;};
 const field=(label,input)=>{const node=el('label','sidebar-field',label);node.append(input);return node;};
-const target=()=>{const active=service();return {serviceId:active.id,deckId:active.activeDeckId};};
+const target=editorInsertTarget;
 function create({open,close,head,team,settings,quick}){
  const songs=el('section','sidebar-tool');songs.id='next-songs-dialog';
  const songsBody=el('div','sidebar-body sidebar-songs'),search=el('input');search.type='search';search.placeholder='Find a song';search.ariaLabel='Search songs';
@@ -13,15 +13,12 @@ function create({open,close,head,team,settings,quick}){
  const manage=el('details','sidebar-song-manager'),playlists=el('summary','','Manage playlists');
  manage.append(playlists,document.querySelector('.desk-playlists'));
  songsBody.append(search,newSong,songList,manage);songs.append(head('Songs','next-songs-close'),songsBody);
- function addSong(id){
+ function addSong(id){return run(async()=>{
   const content=project.library.find(i=>i.id===id);if(!content)return notice('This song is no longer available.');
-  const targetService=service(),deck=targetService.activeDeckId;
-  if(targetService.archived)return notice('Choose an active presentation.');
   if(!content.slides.some(s=>s.text?.trim()))return notice('This song has no lyrics yet.');
-  if(project.library.length>=3000||targetService.entries.length>=3000)return notice('The presentation or content library is full.');
-  mutate(()=>{const copy={...clone(content),id:State.uid(),contentType:'lyrics',slides:content.slides.map(s=>({...clone(s),id:State.uid()}))};const entry=AxiomPresentations.attach(targetService,copy.id,State.uid,deck);project.library.push(copy);selectedEntry=entry.id;page=0;view='service';});
+  await addItem(content.title,content.slides.map(s=>({...clone(s),id:State.uid()})),{target:target(),lyrics:true,keepSongSource:true});
   window.AxiomPremium?.feedback('Song added','Added to the current presentation');
- }
+ });}
  let songStamp='';
  function paintSongs(){
   if(!project)return;
@@ -34,7 +31,7 @@ function create({open,close,head,team,settings,quick}){
   if(!records.length){songEmpty.textContent=needle?'No matching songs.':'No saved songs yet.';songList.append(songEmpty);return;}
   for(const record of records){
    const row=el('div','sidebar-song-row'),edit=button(record.title,()=>editSong(record.id)),add=button('+',()=>addSong(record.id));
-   edit.classList.add('sidebar-saved-song');edit.ariaLabel='Edit lyrics for '+record.title;edit.title=record.title;
+   edit.classList.add('sidebar-saved-song');edit.draggable=true;edit.ondragstart=e=>{e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('application/x-axiom-song',record.id);};edit.ariaLabel='Edit lyrics for '+record.title;edit.title=record.title;
    add.classList.add('sidebar-icon');add.title=add.ariaLabel='Add '+record.title+' to the presentation';
    row.append(edit,add);songList.append(row);
   }

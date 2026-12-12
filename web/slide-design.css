@@ -31,10 +31,10 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 .stage[data-design=paper]::after{width:110%;height:200%;border:1px solid #8e786326;border-radius:50%;top:35%;left:-10%}
 .stage[data-design=slate]::before{inset:0;background:linear-gradient(140deg,#27313f,#3e5264)}
 
-.stage[data-typography=concept][data-slide-layout=scripture] .slide-text.scripture-layout{position:static;width:76%;padding:0!important;align-items:center;text-align:center;gap:0}
-.stage[data-typography=concept] .scripture-reference{position:absolute;top:11%;left:12%;width:76%;font:500 1.65cqw/1.4 Inter,sans-serif;letter-spacing:.2em;text-align:center;border:0;padding:0;opacity:.65}
+.stage[data-typography=concept][data-slide-layout=scripture] .slide-text.scripture-layout{width:78%;padding:0!important;align-items:center;text-align:center;gap:.38em}
+.stage[data-typography=concept] .scripture-reference{position:static;width:100%;font:500 1.65cqw/1.4 Inter,sans-serif;letter-spacing:.2em;text-align:center;border:0;padding:0;opacity:.65}
 .stage[data-typography=concept] .scripture-passage{letter-spacing:-.045em;text-align:center}
-.stage[data-typography=concept] .scripture-translation{position:absolute;bottom:9%;left:12%;width:76%;font:500 1.45cqw/1.4 Inter,sans-serif!important;letter-spacing:.12em;text-align:center;margin:0;opacity:.6}
+.stage[data-typography=concept] .scripture-translation{position:static;width:100%;font:500 1.45cqw/1.4 Inter,sans-serif!important;letter-spacing:.12em;text-align:center;margin:0;opacity:.6}
 
 @font-face{font-family:Inter;src:url('fonts/inter-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
 
@@ -48,3 +48,17 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 .background-photo-preview.stage{width:min(100%,380px);height:auto;min-height:0;aspect-ratio:16/9;container-type:inline-size;margin:8px 0 0}
 .background-photo-preview.stage[hidden],.background-toolbar .background-photo-options[hidden]{display:none!important}
 .background-card[aria-pressed=true]{outline:2px solid var(--accent,#8d5cdd)}
+
+
+/* Lyrics retain the author's phrasing; type is fitted to a common 16:9 stage. */
+.stage[data-slide-layout=lyrics]{position:relative;isolation:isolate;container-type:inline-size;--lyric-shadow:0 0 0;--lyric-tint:0 0 0}
+.stage[data-lyric-ink=dark]{--lyric-shadow:255 255 255;--lyric-tint:255 255 255}
+.stage .lyric-contrast{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 92% 85% at center,rgb(var(--lyric-tint) / .55) 30%,rgb(var(--lyric-tint) / .13) 100%)}
+.stage .lyric-contrast[data-strength=full]{background:radial-gradient(ellipse 115% 110% at center,rgb(var(--lyric-tint) / .77) 36%,rgb(var(--lyric-tint) / .35) 100%)}
+.stage[data-slide-layout=lyrics] .slide-text[data-text-layout=lyrics]{
+ position:relative;z-index:2;width:86%;max-width:90%;padding:0;white-space:normal;
+ font-size:var(--desk-fit-font,calc(var(--desk-stage-font,37) * var(--desk-stage-scale,.2) * 1cqw))!important;
+ text-shadow:0 .045em .1em rgb(var(--lyric-shadow) / .56),0 0 .28em rgb(var(--lyric-shadow) / .25);
+}
+.stage .lyric-line{display:block;min-height:1em;white-space:pre}
+.stage .slide-text[data-lyric-wrap=balanced] .lyric-line{white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:balance}

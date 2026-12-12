@@ -180,7 +180,7 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-playlist-list{max-h
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-library-tabs{display:flex!important;gap:8px!important;padding:4px 18px 10px!important;min-height:35px!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-library-tabs button{font-size:10px!important;padding:3px 8px!important;border:0!important;border-radius:4px!important;color:var(--muted)!important;background:none!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-library-tabs button[aria-pressed=true]{color:var(--accent)!important;background:var(--selected)!important;}
-body.axiom-workspace.pro-studio.operator-desk.pro-next #next-template-library{display:flex!important;gap:10px!important;overflow:auto!important;padding:0 18px 12px!important;scrollbar-width:thin!important;scrollbar-color:var(--line) transparent!important;min-height:0!important;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next :is(#next-template-library,#next-prop-library){display:flex!important;gap:10px!important;overflow:auto!important;padding:0 18px 12px!important;scrollbar-width:thin!important;scrollbar-color:var(--line) transparent!important;min-height:0!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-template-card{flex:0 0 var(--next-thumb,200px)!important;width:var(--next-thumb,200px)!important;text-align:left!important;padding:0!important;border:0!important;background:none!important;border-radius:5px!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-template-card>.stage{width:100%!important;height:auto!important;aspect-ratio:16/9!important;border:1px solid var(--line)!important;border-radius:5px!important;min-height:0!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-template-card>span{display:block!important;font-size:10px!important;color:var(--muted)!important;margin-top:6px!important;}
@@ -192,8 +192,8 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid .library-ca
 body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid .library-card>.stage{height:auto!important;aspect-ratio:16/9!important;width:100%!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid .library-card-info h2{font:400 10px Inter,sans-serif!important;color:var(--muted)!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid .library-card button{font-size:9px!important;min-height:20px!important;}
-body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=backgrounds] #library-view>:not(.desk-library-heading):not(.next-library-tabs):not(#next-template-library){display:none!important;}
-body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=content] #next-template-library{display:none!important;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next:is([data-next-library-tab=backgrounds],[data-next-library-tab=props]) #library-view>:not(.desk-library-heading,.next-library-tabs,#next-template-library,#next-prop-library,#next-asset-target){display:none!important;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=content] :is(#next-template-library,#next-prop-library){display:none!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-resize{background:transparent!important;z-index:7!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-resize:after{background:var(--line)!important;opacity:1!important;width:2px!important;border-radius:2px!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-resize:hover:after,body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-resize:focus-visible:after{background:var(--accent)!important;}
@@ -220,7 +220,7 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-stream-dialog .broa
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=grid] .desk-canvas :is(#slides,.desk-group-slides)[data-layout=list]{grid-template-columns:1fr!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=grid] .desk-canvas :is(#slides,.desk-group-slides)[data-layout=list]>button{display:grid!important;grid-template-columns:var(--next-thumb) minmax(0,1fr)!important;gap:12px!important;align-items:center!important;text-align:left!important;}
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=grid] .desk-canvas :is(#slides,.desk-group-slides)[data-layout=full]{grid-template-columns:1fr!important;}
-@media(max-height:760px){body.axiom-workspace.pro-studio.operator-desk.pro-next #library-view{max-height:132px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next #next-template-library,body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid{max-height:82px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-library-tabs{min-height:25px!important;padding-bottom:5px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next #library-view .stage{max-height:50px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-edit-canvas>.preview-monitor{padding-top:7px!important;grid-template-rows:20px minmax(0,1fr) 32px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .deck-toolbar{height:55px!important;min-height:55px!important;padding-block:9px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next #service-view>.toolbar{height:36px!important;min-height:36px!important;flex-basis:36px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sequence{height:32px!important;min-height:32px!important;padding-block:4px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-body textarea{min-height:74px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-label{margin-top:15px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sequence{gap:5px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-thumbnail-label{margin-left:auto!important;}}
+@media(max-height:760px){body.axiom-workspace.pro-studio.operator-desk.pro-next #library-view{max-height:132px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next :is(#next-template-library,#next-prop-library),body.axiom-workspace.pro-studio.operator-desk.pro-next #library-grid{max-height:82px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-library-tabs{min-height:25px!important;padding-bottom:5px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next #library-view .stage{max-height:50px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-edit-canvas>.preview-monitor{padding-top:7px!important;grid-template-rows:20px minmax(0,1fr) 32px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .deck-toolbar{height:55px!important;min-height:55px!important;padding-block:9px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next #service-view>.toolbar{height:36px!important;min-height:36px!important;flex-basis:36px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sequence{height:32px!important;min-height:32px!important;padding-block:4px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-body textarea{min-height:74px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-label{margin-top:15px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sequence{gap:5px!important;}body.axiom-workspace.pro-studio.operator-desk.pro-next .next-thumbnail-label{margin-left:auto!important;}}
 
 body.axiom-workspace.pro-studio.operator-desk.pro-next [hidden][hidden][hidden]{display:none!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next #service-view>.toolbar #desk-headers,body.axiom-workspace.pro-studio.operator-desk.pro-next .deck-toolbar>.premium-view-toggle{display:none!important}
@@ -672,19 +672,19 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=bac
 body.axiom-workspace.pro-studio.operator-desk.pro-next #library-view .next-library-tabs{
   flex:0 0 auto!important;gap:3px!important;padding:6px 1px!important;min-height:0!important;
 }
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid,#next-template-library){
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid,:is(#next-template-library,#next-prop-library)){
   display:flex!important;flex:1 1 auto!important;flex-direction:column;align-items:stretch;gap:6px!important;
   padding:2px 3px 8px 1px!important;min-height:0!important;max-height:none!important;
   overflow:auto!important;overscroll-behavior:contain;
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=backgrounds] .next-sidebar-panel #library-grid,
-body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=content] .next-sidebar-panel #next-template-library{display:none!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid .library-card,#next-template-library .next-template-card){
+body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-library-tab=content] .next-sidebar-panel :is(#next-template-library,#next-prop-library){display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid .library-card,:is(#next-template-library,#next-prop-library) .next-template-card){
   flex:0 0 auto!important;display:grid!important;grid-template-columns:48px minmax(0,1fr);
   align-items:center;gap:6px!important;width:100%!important;max-height:none!important;
   min-height:37px!important;padding:4px 3px!important;border-radius:5px!important;background:var(--paper)!important;
 }
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid .library-card,#next-template-library .next-template-card)>.stage{
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel :is(#library-grid .library-card,:is(#next-template-library,#next-prop-library) .next-template-card)>.stage{
   width:48px!important;height:auto!important;min-height:0!important;max-height:none!important;
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .next-template-card>span{
@@ -942,3 +942,21 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-production-panel :i
 
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-stream-destination:empty{display:none}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-stream-destination :is(input:not([type=checkbox]),.encoder-setup){min-width:0;width:100%;font:400 12px Inter,system-ui,sans-serif}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next:not([data-next-library-tab=backgrounds]) #next-template-library,
+body.axiom-workspace.pro-studio.operator-desk.pro-next:not([data-next-library-tab=props]) #next-prop-library{display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-asset-target{margin:1px 3px 7px;color:var(--muted);font-size:11px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-asset-target[hidden]{display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-asset-photos{display:contents}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-body [type=color]{height:25px;min-width:44px;cursor:pointer}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inspector-body > [hidden]{display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next-prop-library .next-template-card{
+  grid-template-rows:auto auto;column-gap:6px!important;row-gap:1px!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next-prop-library .next-template-card>.stage{
+  grid-row:1 / span 2;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next-prop-library .next-template-card>small{
+  display:block!important;grid-column:2;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
