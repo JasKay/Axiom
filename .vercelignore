@@ -5,3 +5,4 @@ node_modules/**
 artifacts/**
 Axiom.code-workspace
 .env*
+api/**
