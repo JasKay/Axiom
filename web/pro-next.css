@@ -724,7 +724,18 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-compact-live{
   font-size:8px;font-weight:700;letter-spacing:.4px;margin-top:auto;padding-block:4px;color:var(--subtle);
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-compact-live[data-state=live]{color:var(--live)}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-right-rail #next-right-toggle{margin-bottom:7px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-tool-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-operator .next-close-operator{
+  display:grid!important;place-items:center!important;min-width:25px!important;min-height:25px!important;
+  padding:0!important;flex:0 0 auto;margin-left:auto!important;border:1px solid var(--line)!important;
+  border-radius:6px!important;background:transparent!important;color:var(--muted)!important;
+  font:500 16px/1 Inter,system-ui,sans-serif!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-operator .next-close-operator:hover{
+  background:var(--surface)!important;color:var(--ink)!important;
+}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-right-rail #next-rail-blackout[aria-pressed=true]{background:var(--selected)!important;color:var(--accent)}
 body.axiom-workspace.pro-studio.operator-desk.pro-next.next-right-collapsed .app-layout>.inspector{grid-template-columns:minmax(0,1fr)!important}
 @media (min-width:900px){
@@ -847,7 +858,7 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next[data-next-view=canvas] .d
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-operator :is(.next-operator-monitors,.next-right-panels){
   flex:1 1 0;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
 }
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-right-panels :is(.next-slide-inspector,.next-production-panel,.next-timer-panel,.next-notes-panel){
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-right-panels :is(.next-slide-inspector,.next-production-panel,.next-timer-panel){
   border:0!important;padding:0 1px 12px!important;
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-right-panels h2.next-inspector-heading{
@@ -885,13 +896,6 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-output-mode .next-r
   font:550 11px/1.3 Inter,system-ui,sans-serif!important;
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-output-mode .next-route-note{margin-top:6px!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-notes-panel label{
-  display:grid;gap:6px;font:500 12px/1.4 Inter,system-ui,sans-serif;color:var(--muted);
-}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-notes-panel textarea{
-  width:100%;min-height:118px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;
-  background:var(--base);color:var(--ink);resize:vertical;font:400 12px/1.5 Inter,system-ui,sans-serif;
-}
 body.axiom-workspace.pro-studio.operator-desk.pro-next #editor[open]{display:none!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .next-inline-formatting[open]{
   position:static!important;display:block!important;width:100%!important;min-width:0!important;
@@ -900,14 +904,45 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .ne
   background:var(--surface)!important;color:var(--ink)!important;box-shadow:none!important;transform:none!important;
 }
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting :is(.desk-type-caption,#desk-type-stage,.desk-private-tag,.desk-type-footer>span){display:none!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-head{padding:7px 9px!important;min-height:32px!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-head h2{font:600 12px/1.35 Inter,system-ui,sans-serif!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting :is(.desk-type-body,.desk-type-workspace,.desk-type-inspector){
-  display:block!important;padding:7px!important;min-width:0!important;min-height:0!important;max-height:none!important;
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-head{
+  padding:6px 10px!important;min-height:36px!important;gap:8px!important;
+  border-bottom:1px solid var(--line)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-head h2{
+  color:var(--ink)!important;font:600 12px/1.4 Inter,system-ui,sans-serif!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-body,
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting :is(.desk-type-workspace,.desk-type-inspector){
+  display:grid!important;gap:8px!important;padding:0!important;min-width:0!important;min-height:0!important;
+  grid-template-columns:minmax(0,1fr)!important;max-height:none!important;
   overflow:visible!important;border:0!important;background:none!important;
 }
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-inspector .editor-row{grid-template-columns:1fr!important}
-body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-footer{padding:7px!important;gap:4px!important;flex-wrap:wrap!important;justify-content:flex-end!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-body{padding:10px!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-inspector h3{
+  margin:8px 0 0!important;color:var(--ink)!important;font:600 12px/1.4 Inter,system-ui,sans-serif!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .next-inline-formatting label{
+  display:grid!important;gap:4px!important;margin:0!important;
+  font:500 11px/1.4 Inter,system-ui,sans-serif!important;color:var(--muted)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .next-inline-formatting :is(select,textarea,input:not([type=range])){
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:30px!important;
+  margin:0!important;padding:5px 8px!important;background:var(--base)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;border-radius:6px!important;
+  font:400 12px/1.4 Inter,system-ui,sans-serif!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .next-inline-formatting textarea{min-height:84px!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-slide-inspector .next-inline-formatting input[type=color]{height:30px!important;padding:3px!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-inspector .editor-row{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting .desk-type-footer{
+  padding:8px 10px!important;gap:6px!important;flex-wrap:wrap!important;justify-content:flex-end!important;
+  border-top:1px solid var(--line)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-inline-formatting :is(.desk-type-head,.desk-type-footer) button{
+  border-radius:6px!important;min-height:28px!important;font:600 11px/1.4 Inter,system-ui,sans-serif!important;
+}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-timer-panel .desk-countdown{padding-top:0!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-production-panel .next-production-tools{gap:10px!important}
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-production-panel :is(.next-production-card,.broadcast-card){
@@ -960,3 +995,18 @@ body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next
 body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel #next-prop-library .next-template-card>small{
   display:block!important;grid-column:2;min-width:0;margin:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+
+/* Running Order follows Services typography, with one level of cue indentation. */
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-group{display:grid;min-width:0;gap:2px;margin-bottom:3px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-row{display:flex;align-items:center;min-width:0;gap:2px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-row .next-running-item{min-width:0}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-header .next-running-item{font-weight:650;color:var(--ink)!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-child{margin-inline-start:14px;border-inline-start:1px solid var(--line);padding-inline-start:4px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-rename-trigger{width:27px;min-width:27px;height:28px;padding:4px;border:0;background:transparent;color:var(--muted);opacity:0}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-row:is(:hover,:focus-within) .next-running-rename-trigger{opacity:1}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-rename-trigger svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-rename{display:flex;gap:4px;width:100%;margin:0;font-size:inherit}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-rename input{width:100%;min-width:0;font:inherit}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-running-row [hidden]{display:none!important}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-current .sidebar-panel-heading #desk-headers{display:grid!important;place-items:center;margin:0!important;padding:0!important;width:27px!important;min-width:27px;height:27px}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-current .sidebar-panel-heading #desk-headers span{display:none!important}

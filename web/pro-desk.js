@@ -20,7 +20,7 @@
  const gear=button('⚙',()=>settings.showModal(),'desk-gear');gear.title='Settings and app updates';gear.setAttribute('aria-label','Settings and app updates');document.querySelector('.header-tools').prepend(gear);
  const theme=el('desk-theme');function applyTheme(value){document.body.dataset.deskTheme=value;theme.value=value;try{localStorage.setItem('axiom-desk-theme',value);}catch{}}try{applyTheme(localStorage.getItem('axiom-desk-theme')||'dark');}catch{applyTheme('dark');}theme.onchange=()=>applyTheme(theme.value);
  const aiDialog=make('dialog','asset-dialog');aiDialog.id='desk-ai-dialog';aiDialog.append(make('div','asset-dialog-header'));aiDialog.firstChild.append(make('h2','','AxiomAI Beta'),button('×',()=>aiDialog.close()));aiDialog.append(el('sermon-view'));document.body.append(aiDialog);el('sermon-view').hidden=false;
- const aiState=()=>{const recording=el('sermon-start').getAttribute('aria-pressed')==='true';nav.querySelector('.desk-ai').title=recording?'AxiomAI Beta: listening':'AxiomAI Beta';nav.querySelector('.desk-ai').setAttribute('aria-label',recording?'AxiomAI Beta: listening':'AxiomAI Beta');nav.querySelector('.desk-ai').setAttribute('aria-pressed',String(recording));};new MutationObserver(aiState).observe(el('sermon-start'),{attributes:true,attributeFilter:['aria-pressed']});aiState();
+ const aiState=()=>{const recording=el('sermon-start').getAttribute('aria-pressed')==='true';aiButton.title=recording?'AxiomAI Beta: listening':'AxiomAI Beta';aiButton.setAttribute('aria-label',recording?'AxiomAI Beta: listening':'AxiomAI Beta');aiButton.setAttribute('aria-pressed',String(recording));};new MutationObserver(aiState).observe(el('sermon-start'),{attributes:true,attributeFilter:['aria-pressed']});aiState();
  el('bible-shortcut').textContent='Add Bible';el('bible-query').placeholder='Reference or keywords, e.g. jn 3:16';
  const team=el('team-view');sidebar.append(team);team.hidden=false;const heading=make('div','navigator-heading');const messageTitle=make('h2','','Messages');messageTitle.prepend(AxiomIcons.create('message'));heading.append(messageTitle,el('pro-unread'));team.prepend(heading);
  const chat=team.querySelector('.team-chat'),context=el('service-context');context.hidden=true;const files=team.querySelector('.pro-team-files'),upload=files.querySelector('label');upload.classList.add('desk-share-file');upload.title='Share a file';upload.setAttribute('aria-label','Share a file');upload.firstChild.textContent='';upload.insertAdjacentHTML('afterbegin',glyph('M8 12l6-6a4 4 0 0 1 6 6l-9 9a6 6 0 0 1-8-8l9-9 M6 15l9-9'));heading.append(upload);files.hidden=true;chat.append(el('pro-file-status'));const composer=el('pro-message-form'),send=composer.querySelector('button[type=submit]');composer.classList.add('axiom-team-composer');send.replaceChildren(AxiomIcons.create('send'));send.setAttribute('aria-label','Send message');const attach=button('',()=>el('pro-file-input').click());attach.className='axiom-team-attach';attach.replaceChildren(AxiomIcons.create('plus'));attach.setAttribute('aria-label','Share a service file');composer.append(attach);upload.hidden=true;
@@ -45,6 +45,33 @@
  // Drag handles enforce usable minimum sizes and save the operator's layout.
  const defaultSizes=()=>({left:196,right:304,libraryRatio:18,unit:'px'});let sizes=defaultSizes();try{sizes={...sizes,...JSON.parse(localStorage.getItem('axiom-desk-sizes')||'{}')};}catch{}if(sizes.unit!=='px')sizes=defaultSizes();function applySizes(){sizes.left=Math.max(160,Math.min(320,Number(sizes.left)||196));sizes.right=Math.max(260,Math.min(430,Number(sizes.right)||304));layout.style.setProperty('--desk-left',sizes.left+'px');layout.style.setProperty('--desk-right',sizes.right+'px');sizes.libraryRatio=Math.max(12,Math.min(55,Number(sizes.libraryRatio)||18));library.style.setProperty('--desk-library-height',sizes.libraryRatio+'%');}applySizes();for(const [host,kind]of [[sidebar,'left'],[inspector,'right'],[library,'library']]){const handle=make('div','desk-resize '+kind);handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-label','Resize '+kind+' pane');handle.setAttribute('aria-orientation',kind==='library'?'horizontal':'vertical');host.append(handle);const change=(x,y)=>{const r=layout.getBoundingClientRect();if(kind==='library')sizes.libraryRatio=(library.getBoundingClientRect().bottom-y)/r.height*100;else sizes[kind]=kind==='left'?x-r.left:r.right-x;applySizes();};handle.onpointerdown=e=>{e.preventDefault();handle.setPointerCapture(e.pointerId);handle.onpointermove=e=>change(e.clientX,e.clientY);handle.onpointerup=()=>{handle.onpointermove=null;try{localStorage.setItem('axiom-desk-sizes',JSON.stringify(sizes));}catch{}};};handle.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();e.stopPropagation();const field=kind==='library'?'libraryRatio':kind;sizes[field]+=(e.key==='ArrowRight'||e.key==='ArrowUp'?1:-1)*(kind==='library'?1:8);applySizes();try{localStorage.setItem('axiom-desk-sizes',JSON.stringify(sizes));}catch{}};}
  const sharedFiles=el('pro-files');new MutationObserver(()=>{sharedFiles.querySelectorAll('button').forEach(b=>{if(b.dataset.shortened)return;b.title=b.textContent;b.textContent=short(b.textContent);b.dataset.shortened='true';});}).observe(sharedFiles,{childList:true});
- document.addEventListener('contextmenu',e=>{const deck=e.target.closest('.studio-deck');if(!deck)return;e.preventDefault();switchPresentation(deck.dataset.serviceId,deck.dataset.deckId);presentationMenu.open=true;presentationMenu.style.left=Math.max(8,Math.min(e.clientX,innerWidth-200))+'px';presentationMenu.style.top=Math.max(45,Math.min(e.clientY,innerHeight-200))+'px';});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.desk-context-menu[open],.desk-service-actions[open]').forEach(n=>n.open=false);if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&e.target.matches('.studio-deck')){const r=e.target.getBoundingClientRect();e.preventDefault();e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:r.right,clientY:r.top}));}});document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.desk-service-actions[open]'))if(!menu.contains(e.target))menu.open=false;});
+ let presentationContext=null;
+ function closePresentationContext(restore=false){
+  if(!presentationMenu.open)return;presentationMenu.open=false;
+  if(restore&&presentationContext){
+   const {serviceId,deckId}=presentationContext;
+   [...document.querySelectorAll('.studio-deck')].find(b=>b.dataset.serviceId===serviceId&&b.dataset.deckId===deckId)?.focus();
+  }
+  presentationContext=null;
+ }
+ document.addEventListener('contextmenu',e=>{
+  const deck=e.target.closest('.studio-deck');if(!deck)return;e.preventDefault();
+  const {serviceId,deckId}=deck.dataset;presentationContext={serviceId,deckId};switchPresentation(serviceId,deckId);
+  presentationMenu.open=true;
+  const {width,height}=presentationMenu.getBoundingClientRect();
+  presentationMenu.style.left=Math.max(8,Math.min(e.clientX,innerWidth-width-8))+'px';
+  presentationMenu.style.top=Math.max(8,Math.min(e.clientY,innerHeight-height-8))+'px';
+  presentationMenu.querySelector('button:not([disabled])')?.focus({preventScroll:true});
+ });
+ presentationMenu.addEventListener('click',e=>{if(e.target.closest('button'))closePresentationContext();});
+ document.addEventListener('pointerdown',e=>{if(!presentationMenu.contains(e.target))closePresentationContext();});
+ document.addEventListener('keydown',e=>{
+  if(presentationMenu.open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closePresentationContext(true);return;}
+  if(e.key==='Escape')document.querySelectorAll('.desk-service-actions[open]').forEach(n=>n.open=false);
+  if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&e.target.matches('.studio-deck')){
+   const r=e.target.getBoundingClientRect();e.preventDefault();e.target.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:r.right,clientY:r.top}));
+  }
+ },true);
+ document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.desk-service-actions[open]'))if(!menu.contains(e.target))menu.open=false;});
  el('desk-reset').onclick=()=>{sizes=defaultSizes();applySizes();try{localStorage.removeItem('axiom-desk-sizes');}catch{}};sync();
 })();

@@ -65,7 +65,7 @@ canvas.addEventListener('drop',e=>{
      {independent:true,beforeId:before?slideId:null,afterId:before?null:slideId,slot:sectionEdge?{entryId:targetId,before}:null});
    return;
   }
-  if(entryId&&targetId&&entryId!==targetId){mutate(()=>AxiomPresentations.moveAt(service(),entryId,targetId,before));return;}
+  if(entryId&&targetId&&entryId!==targetId){mutate(()=>AxiomPresentations.moveRunning(service(),project.library,entryId,targetId,before));return;}
   if(payload&&targetId){
    const source=JSON.parse(payload),content=project.library.find(i=>i.id===service().entries.find(en=>en.id===targetId)?.itemId);
    const after=slideId&&content?.slides.findIndex(s=>s.id===slideId);

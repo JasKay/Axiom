@@ -18,7 +18,13 @@ function insertSlides(project,serviceId,deckId,targetEntryId,slides,uid,beforeId
 function insert(project,serviceId,deckId,itemId,targetEntryId,uid,{beforeId,afterId,slot,independent}={}){
  const service=project.services.find(s=>s.id===serviceId),source=project.library.find(i=>i.id===itemId);
  if(!service||!source?.slides.length||!service.decks?.some(d=>d.id===deckId))throw Error('Choose an available presentation');
- if(targetEntryId)return insertSlides(project,serviceId,deckId,targetEntryId,source.slides,uid,beforeId,afterId);
+ if(targetEntryId){
+  const target=entry(project,serviceId,targetEntryId);
+  if(target.entry.deckId!==deckId)throw Error('Choose a section in this presentation');
+  if(!target.item.sectionHeader||beforeId||afterId)return insertSlides(project,serviceId,deckId,targetEntryId,source.slides,uid,beforeId,afterId);
+  // A drop on the section itself creates a named cue, not unnamed slides in the heading.
+  slot={entryId:targetEntryId};
+ }
  const Presentations=typeof module==='object'&&module.exports?require('./presentations.js'):root.AxiomPresentations;
  if(!slot&&!independent){
   const reused=Presentations.attach(service,itemId,uid,deckId);

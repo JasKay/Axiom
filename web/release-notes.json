@@ -1,8 +1,8 @@
 {
-  "version": "0.4.44",
+  "version": "0.4.46",
   "highlights": [
-    "A compact left panel for Running Order, Songs, Bible, Messages, Assets, Settings, and Add",
-    "One right-hand tool at a time and a clear Go Live action",
-    "More readable text and lyrics with clearer video playback controls"
+    "Running Order has named sections and indented cues",
+    "Cleaner Songs, Bible, Settings and inline church sign-in",
+    "Consistent slide formatting and clearer side panels"
   ]
 }

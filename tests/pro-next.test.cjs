@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{JSDOM,VirtualConsole}=require('jsdom'),{IDBFactory,IDBKeyRange}=require('fake-indexeddb');
-async function open(){const vc=new VirtualConsole(),errors=[];vc.on('jsdomError',e=>errors.push(e.message));const dom=await JSDOM.fromFile(path.resolve(__dirname,'../web/studio.html'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){w.structuredClone=structuredClone;w.indexedDB=new IDBFactory();w.IDBKeyRange=IDBKeyRange;w.BroadcastChannel=class{postMessage(){}};w.HTMLMediaElement.prototype.pause=function(){};w.HTMLMediaElement.prototype.play=async()=>{};w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};w.confirm=()=>true;w.prompt=()=> 'Test';}});const w=dom.window;for(let i=0;i<150&&!w.AxiomNext;i++)await new Promise(r=>setTimeout(r,20));assert.ok(w.AxiomNext,'Production workspace did not initialise: '+errors.join(';'));return {w,d:w.document,errors,close:()=>w.close()};}
-test('production Prepare/Present relocation preserves actual Live and saves layout preferences',async()=>{const {w,d,close}=await open();try{assert.equal(d.querySelector('.preview-monitor').parentElement.id,'next-edit-canvas');const before=w.eval('JSON.stringify(live)');w.AxiomNext.mode('present');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));assert.equal(w.eval('JSON.stringify(live)'),before);d.querySelector('#next-sidebar-toggle').click();assert.ok(d.body.classList.contains('next-sidebar-collapsed'));d.querySelector('#next-slides-per-row').value='4';d.querySelector('#next-slides-per-row').dispatchEvent(new w.Event('input'));assert.equal(d.querySelector('.desk-canvas').style.getPropertyValue('--next-grid-columns'),'4');assert.equal(d.body.dataset.nextMode,'present');}finally{close();}});
+async function open(){const vc=new VirtualConsole(),errors=[];vc.on('jsdomError',e=>errors.push(e.message));const dom=await JSDOM.fromFile(path.resolve(__dirname,'../web/studio.html'),{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){w.structuredClone=structuredClone;w.indexedDB=new IDBFactory();w.IDBKeyRange=IDBKeyRange;w.BroadcastChannel=class{postMessage(){}};w.HTMLMediaElement.prototype.pause=function(){};w.HTMLMediaElement.prototype.play=async()=>{};w.HTMLDialogElement.prototype.show=function(){this.open=true;};w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};w.confirm=()=>true;w.prompt=()=> 'Test';}});const w=dom.window;for(let i=0;i<150&&!w.AxiomNext;i++)await new Promise(r=>setTimeout(r,20));assert.ok(w.AxiomNext,'Production workspace did not initialise: '+errors.join(';'));return {w,d:w.document,errors,close:()=>w.close()};}
+test('production Prepare/Present relocation preserves actual Live and saves layout preferences',async()=>{const {w,d,close}=await open();try{assert.equal(d.querySelector('.preview-monitor').parentElement.id,'next-edit-canvas');const before=w.eval('JSON.stringify(live)');w.AxiomNext.mode('present');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));assert.equal(w.eval('JSON.stringify(live)'),before);d.querySelector('#next-running-panel [aria-label="Close Running Order"]').click();assert.ok(d.body.classList.contains('next-sidebar-collapsed'));d.querySelector('#next-slides-per-row').value='4';d.querySelector('#next-slides-per-row').dispatchEvent(new w.Event('input'));assert.equal(d.querySelector('.desk-canvas').style.getPropertyValue('--next-grid-columns'),'4');assert.equal(d.body.dataset.nextMode,'present');}finally{close();}});
 test('native-engine batch deletion across sections can be undone without changing the Live snapshot',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Second section',slides:[State.newSlide('Second')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);});go();");const before=w.eval('JSON.stringify(live)'),original=w.eval('service().entries.length');d.querySelector('#next-select').click();d.querySelector('.desk-group-slides>button').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));assert.equal(w.AxiomNext.picked.size,2);d.querySelector('#next-delete').click();assert.equal(w.eval('service().entries.length'),original-2);assert.equal(w.eval('JSON.stringify(live)'),before);d.querySelector('#next-undo').click();assert.equal(w.eval('service().entries.length'),original);assert.equal(w.eval('JSON.stringify(live)'),before);}finally{close();}});
 test('real motion metadata validates, persists and renders without a watermark',async()=>{const State=require('../web/state.js'),p=State.create();p.library[0].slides[0].motion='ribbons';assert.equal(State.validate(structuredClone(p)).library[0].slides[0].motion,'ribbons');p.library[0].slides[0].motion='untrusted';assert.throws(()=>State.validate(p),/motion/);const {w,d,close}=await open();try{w.eval("mutate(()=>{slide().motion='ribbons';});");assert.equal(d.querySelector('#preview').dataset.motion,'ribbons');d.querySelector('#go-live').click();assert.equal(d.querySelector('#live-preview').dataset.motion,'ribbons');assert.equal(d.querySelector('.slide-watermark'),null);}finally{close();}});
 test('quick Scripture uses actual edition data and records displayed text in the active service',async()=>{const {w,d,close}=await open();try{w.AxiomBibles.search=async version=>({translation:version,canPresent:true,verses:[{book:'John',chapter:3,verse:16,text:'Exact source fixture'}]});w.AxiomNext.openQuick();d.querySelector('#next-quick-query').value='joh 3 16';d.querySelector('#next-quick-query').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,20));assert.equal(w.eval('live.slide'),null);assert.equal(w.eval('slide().text'),'Exact source fixture');d.querySelector('#go-live').click();assert.equal(w.eval('service().shownScriptures[0].slide.text'),'Exact source fixture');assert.match(w.eval('service().shownScriptures[0].translation'),/KJV|WEB/);}finally{close();}});
@@ -11,8 +11,8 @@ test('the inspector shows exactly one tool and retains a reliable Go Live action
  try{
   const go=$('go-live');assert.ok(go.closest('.inspector'));assert.equal(go.hidden,false);
   go.click();const before=w.eval('JSON.stringify(live)');
-  const panels=['premium-program-panel','next-slide-inspector','next-slide-notes','premium-timer-panel','next-production-panel'];
-  const controls=['next-live-tab','next-design-tab','next-notes-tab','next-timer','next-production-tab'];
+  const panels=['premium-program-panel','next-slide-inspector','premium-timer-panel','next-production-panel'];
+  const controls=['next-live-tab','next-design-tab','next-timer','next-production-tab'];
   const exposed=id=>{const p=$(id);return p&&!p.closest('[hidden]');};
   for(const [index,id] of controls.entries()){
    $(id).click();
@@ -22,14 +22,14 @@ test('the inspector shows exactly one tool and retains a reliable Go Live action
    assert.equal(w.eval('JSON.stringify(live)'),before,id+' must not change Live');
   }
   $('next-design-tab').click();assert.ok(exposed('next-direct-route'));assert.ok(exposed('next-preview-route'));
-  w.AxiomNext.mode('present');assert.equal($('next-slide-notes').readOnly,true);assert.equal($('next-design-tab').disabled,true);
+  w.AxiomNext.mode('present');assert.equal($('next-notes-tab'),null);assert.ok(exposed('premium-program-panel'));assert.equal($('next-design-tab').disabled,true);
   assert.equal(w.eval('JSON.stringify(live)'),before);
  }finally{close();}
 });
 
 test('section actions remain reachable in Prepare and Present and use the real move dialog',async()=>{const {w,d,close}=await open();try{for(const mode of ['prepare','present']){w.AxiomNext.mode(mode);d.querySelector('.next-section-actions').open=true;assert.ok(d.querySelector('.next-section-menu>#move-item'));d.getElementById('move-item').click();assert.ok(d.getElementById('move-content-dialog').open);d.getElementById('move-content-dialog').close();assert.equal(d.querySelector('.next-section-actions').open,false);}}finally{close();}});
 
-test('approved inspector edits the real saved slide and notes privately, with Undo and explicit Go live',async()=>{const {w,d,close}=await open();try{d.getElementById('go-live').click();const onAir=w.eval('JSON.stringify(live)');const input=d.getElementById('next-slide-text');input.value='Prepared in the real inspector';input.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().text'),input.value);assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('next-notes-tab').click();const notes=d.getElementById('next-slide-notes');notes.value='Pause before this cue';notes.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().notes'),notes.value);w.eval('State.validate(structuredClone(project))');d.getElementById('next-undo').click();assert.notEqual(w.eval('slide().notes'),'Pause before this cue');assert.equal(w.eval('JSON.stringify(live)'),onAir);d.getElementById('go-live').click();assert.equal(w.eval('live.slide.text'),'Prepared in the real inspector');}finally{close();}});
+test('slide edits preserve stored notes, support Undo and do not change program until Go live',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{slide().notes='Pause before this cue';});");d.getElementById('go-live').click();const onAir=w.eval('JSON.stringify(live)'),original=w.eval('slide().text');const input=d.getElementById('next-slide-text');input.value='Prepared in the real inspector';input.dispatchEvent(new w.Event('input'));assert.equal(w.eval('slide().text'),input.value);assert.equal(w.eval('JSON.stringify(live)'),onAir);assert.equal(d.getElementById('next-slide-notes'),null);assert.equal(w.eval('State.validate(structuredClone(project)).library.find(item=>item.slides.some(s=>s.notes)).slides.find(s=>s.notes).notes'),'Pause before this cue');d.getElementById('next-undo').click();assert.equal(w.eval('slide().text'),original);assert.equal(w.eval('slide().notes'),'Pause before this cue');assert.equal(w.eval('JSON.stringify(live)'),onAir);input.value='Prepared in the real inspector';input.dispatchEvent(new w.Event('input'));d.getElementById('go-live').click();assert.equal(w.eval('live.slide.text'),'Prepared in the real inspector');}finally{close();}});
 test('Canvas, All slides, templates and sequence navigation use one production selection without broadcasting',async()=>{const {w,d,close}=await open();try{w.eval("mutate(()=>{const content={id:State.uid(),title:'Second section',slides:[State.newSlide('Second section cue')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);});go();");const onAir=w.eval('JSON.stringify(live)');d.getElementById('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok(d.querySelector('.premium-monitor-slot>.preview-monitor'));d.getElementById('next-canvas-view').click();assert.equal(d.body.dataset.nextView,'canvas');d.querySelector('.next-preview-steps button:last-child').click();assert.equal(w.eval('slide().text'),'Second section cue');d.querySelector('[aria-label="Dawn background"]').click();assert.equal(w.eval('slide().bg'),'#382749');assert.equal(w.eval('slide().fontFamily'),'Sora');assert.equal(w.eval('JSON.stringify(live)'),onAir);assert.equal(d.getElementById('next-service-switch').getAttribute('aria-label'),'Services');w.eval("setView('library')");assert.equal(d.getElementById('next-assets').getAttribute('aria-expanded'),'true');assert.equal(d.body.dataset.nextLibraryTab,'content');}finally{close();}});
 
 test('the Songs shelf adds an independent copy to the open presentation without changing Live',async()=>{
@@ -57,12 +57,17 @@ test('secondary actions stay in Settings and team messages have their own panel'
   assert.ok(d.querySelector('.next-sidebar-rail .desk-gear'));
   d.querySelector('.desk-gear').click();assert.equal($('next-settings-panel').hidden,false);assert.ok(!$('desk-settings').open);
   assert.ok($('next-settings-panel').contains($('next-focus')));
-  assert.equal(d.querySelector('.desk-ai-settings summary').textContent,'Live Bible Find');
+  assert.equal($('next-settings-panel').querySelector('.desk-ai-settings'),null);assert.ok($('next-bible-panel').contains(d.querySelector('.desk-ai')));
+  assert.deepEqual([...$('next-settings-panel').querySelectorAll('h3')].map(e=>e.textContent),['Appearance','Workspace','Church & account','Updates']);
   const theme=$('desk-theme');theme.value='light';theme.dispatchEvent(new w.Event('change'));assert.equal(d.body.dataset.deskTheme,'light');
   $('next-open-messages').click();assert.equal($('next-messages').hidden,false);assert.equal($('next-settings-panel').hidden,true);
   assert.ok($('next-messages').contains($('team-view')));assert.ok($('team-view').hidden);
   assert.ok(!$('next-connect-church').closest('[hidden]'));
-  $('next-close-messages').click();assert.equal($('next-messages').hidden,true);
+  w.AxiomCloud.load=async()=>({user:null});
+  await $('next-connect-church').onclick();
+  const login=$('account-dialog');assert.ok(login.open&&$('next-messages').contains(login));
+  assert.equal($('next-connect-church').closest('.sidebar-message-empty').hidden,true);
+  $('next-close-messages').click();assert.equal(login.open,false);assert.equal(login.querySelector('#account-password').value,'');assert.equal($('next-messages').hidden,true);
   assert.equal($('sermon-start').getAttribute('aria-pressed'),'false');
  }finally{close();}
 });
@@ -72,10 +77,11 @@ test('sidebar collapses its panel without removing named library shortcuts or ch
  const {w,d,close}=await open();const pick=id=>d.getElementById(id);
  try{
    pick('go-live').click();const before=w.eval('JSON.stringify(live)');
-   const toggle=pick('next-sidebar-toggle'),panel=pick('next-sidebar-panel'),rail=d.querySelector('.next-sidebar-rail');
-   assert.equal(toggle.getAttribute('aria-controls'),panel.id);assert.equal(panel.hidden,false);
+   const toggle=pick('next-running-order'),panel=pick('next-sidebar-panel'),rail=d.querySelector('.next-sidebar-rail');
+   assert.equal(toggle.getAttribute('aria-controls'),'next-running-panel');assert.equal(panel.hidden,false);assert.equal(pick('next-sidebar-toggle'),null);
+   assert.deepEqual([...rail.querySelectorAll('button')].map(b=>b.ariaLabel),['Services','Running Order','Add','Songs','Bible','Assets','Messages','Settings']);
    for(const id of ['next-service-switch','next-songs','next-bible','next-open-messages','next-assets'])assert.ok(rail.contains(pick(id))&&pick(id).getAttribute('aria-label'));
-   toggle.click();assert.equal(panel.hidden,true);assert.equal(toggle.getAttribute('aria-expanded'),'false');
+   d.querySelector('#next-running-panel [aria-label="Close Running Order"]').click();assert.equal(panel.hidden,true);assert.equal(toggle.getAttribute('aria-expanded'),'false');
    assert.ok(rail.contains(toggle));assert.equal(w.eval('JSON.stringify(live)'),before);
    toggle.click();assert.equal(panel.hidden,false);assert.equal(toggle.getAttribute('aria-expanded'),'true');
  }finally{close();}
@@ -109,7 +115,7 @@ test('Services stays in the sidebar, lists accessible plans together and restore
    const s={id:State.uid(),name,entries:[]};if(churchId)s.cloud={churchId,serviceId:State.uid()};
    AxiomPresentations.ensure(s);project.services.push(s);
   }});`);
-  const panel=$('next-sidebar-panel'),picker=$('next-service-picker'),railToggle=$('next-sidebar-toggle'),services=$('next-service-switch');
+  const panel=$('next-sidebar-panel'),picker=$('next-service-picker'),railToggle=$('next-running-order'),services=$('next-service-switch');
   railToggle.click();assert.equal(panel.hidden,true);
   services.click();assert.ok(panel.contains(picker));assert.equal(panel.hidden,false);
   assert.equal(panel.querySelector('.next-current').hidden,true);
@@ -129,7 +135,7 @@ test('Media houses the real library inside the left pane without moving the canv
   const media=$('next-assets'),library=$('library-view'),sidebar=$('next-sidebar-panel');
   assert.equal(d.querySelector('main #library-view'),null);assert.ok(sidebar.contains(library));
   assert.equal(library.hidden,true);$('go-live').click();const before=w.eval('JSON.stringify(live)');
-  $('next-sidebar-toggle').click();assert.equal(sidebar.hidden,true);
+  d.querySelector('#next-running-panel [aria-label="Close Running Order"]').click();assert.equal(sidebar.hidden,true);
   media.click();assert.equal(media.getAttribute('aria-expanded'),'true');assert.equal(library.hidden,false);assert.equal(sidebar.hidden,false);
   assert.equal(sidebar.querySelector('.next-current').hidden,true);
   $('next-library-backgrounds').click();assert.equal(d.body.dataset.nextLibraryTab,'backgrounds');
@@ -152,14 +158,14 @@ test('All Slides is a private view with Go live and Blackout reachable when the 
   w.eval(`mutate(()=>{const item={id:State.uid(),title:'A second section',slides:[State.newSlide('New cue')]};project.library.push(item);AxiomPresentations.attach(service(),item.id,State.uid);})`);
   $('go-live').click();const before=w.eval('JSON.stringify(live)');
   $('next-grid-view').click();assert.equal(d.body.dataset.nextView,'grid');assert.ok($('go-live').closest('.inspector'));
-  $('next-sidebar-toggle').click();$('next-right-toggle').click();
+  d.querySelector('#next-running-panel [aria-label="Close Running Order"]').click();$('next-close-live').click();
   assert.ok(d.body.classList.contains('next-sidebar-collapsed'));assert.ok(d.body.classList.contains('next-right-collapsed'));
   assert.equal($('next-operator').hidden,true);assert.equal($('next-rail-blackout').hidden,false);
   d.querySelector('.desk-group-slides>button').click();assert.equal(w.eval('slide().text'),'New cue');assert.equal(w.eval('JSON.stringify(live)'),before);
   const collapsedGo=[...d.querySelectorAll('.next-right-rail button')].find(b=>/go live/i.test(b.ariaLabel||b.textContent));
   assert.ok(collapsedGo&&!collapsedGo.hidden);collapsedGo.click();assert.equal(w.eval('live.slide.text'),'New cue');
   $('next-rail-blackout').click();assert.equal(w.eval('live.black'),true);
-  $('next-right-toggle').click();assert.equal($('next-operator').hidden,false);
+  $('next-live-tab').click();assert.equal($('next-operator').hidden,false);
   $('next-canvas-view').click();assert.ok($('go-live').closest('.inspector'));
  }finally{close();}
 });
@@ -215,9 +221,9 @@ test('Slides per row controls exact grid columns from one to seven and restores 
   $('next-grid-view').click();const control=$('next-slides-per-row'),canvas=d.querySelector('.desk-canvas');
   assert.equal(control.ariaLabel,'Slides per row');assert.equal(control.max,'5');
   control.value='1';control.dispatchEvent(new w.Event('input'));assert.equal(canvas.style.getPropertyValue('--next-grid-columns'),'1');
-  $('next-sidebar-toggle').click();assert.equal(control.max,'6');$('next-right-toggle').click();assert.equal(control.max,'7');
+  d.querySelector('#next-running-panel [aria-label="Close Running Order"]').click();assert.equal(control.max,'6');$('next-close-live').click();assert.equal(control.max,'7');
   control.value='7';control.dispatchEvent(new w.Event('input'));assert.equal(canvas.style.getPropertyValue('--next-grid-columns'),'7');
-  $('next-right-toggle').click();assert.equal(control.value,'6');$('next-right-toggle').click();assert.equal(control.value,'7');
+  $('next-live-tab').click();assert.equal(control.value,'6');$('next-close-live').click();assert.equal(control.value,'7');
  }finally{close();}
 });
 
@@ -226,7 +232,7 @@ test('double-click and F2 edit each selected slide privately, including when the
  try{
   w.eval(`mutate(()=>{const content={id:State.uid(),title:'Songs',slides:[State.newSlide('Opening song')]};project.library.push(content);AxiomPresentations.attach(service(),content.id,State.uid);})`);
   $('go-live').click();const before=w.eval('JSON.stringify(live)');
-  $('next-grid-view').click();$('next-right-toggle').click();assert.equal($('next-operator').hidden,true);
+  $('next-grid-view').click();$('next-close-live').click();assert.equal($('next-operator').hidden,true);
   d.querySelector('.desk-group-slides>button').dispatchEvent(new w.MouseEvent('dblclick',{bubbles:true,cancelable:true}));
   assert.equal($('next-operator').hidden,false);assert.equal(d.activeElement,$('next-slide-text'));
   assert.equal($('next-slide-text').value,'Opening song');assert.notEqual($('editor').open,true);
@@ -330,7 +336,7 @@ test('canvas properties and Assets share the same independent cross-section sele
   const size=$('next-slide-size');size.value='60';size.dispatchEvent(new w.Event('input',{bubbles:true}));size.dispatchEvent(new w.Event('change',{bubbles:true}));
   assert.deepEqual(state().map(s=>s[2]),[60,20,60]);
   $('next-assets').click();$('next-library-backgrounds').click();
-  assert.equal($('next-asset-target').textContent,'2 slides selected');
+  assert.equal($('next-asset-target').hidden,true);
   d.querySelector('[aria-label="Apply After hours background"]').click();
   assert.deepEqual(state().map(s=>s.slice(1,4)),[['Manrope',60,'#192334'],['Inter',20,'#382749'],['Manrope',60,'#192334']]);
   d.querySelector('[aria-label="Apply Test photo photo background"]').click();
@@ -345,5 +351,37 @@ test('canvas properties and Assets share the same independent cross-section sele
   assert.deepEqual(state().map(s=>s[4]),['data:image/png;base64,iVBORw0KGgo=',null,'data:image/png;base64,iVBORw0KGgo=']);
   assert.equal(w.eval('JSON.stringify(live)'),onAir);
   w.eval('State.validate(structuredClone(project))');
+ }finally{close();}
+});
+
+test('Songs composes in place and leaves saved playlist links and the output untouched',async()=>{
+ const {w,d,close}=await open();const $=id=>d.getElementById(id);
+ try{
+  $('go-live').click();const program=w.eval('JSON.stringify(live)'),lists=w.eval('JSON.stringify(project.playlists)');
+  $('next-songs').click();const shelf=$('next-songs-dialog');assert.ok(!shelf.textContent.includes('Manage playlists'));
+  $('next-new-song').click();const form=shelf.querySelector('form');assert.ok(form&&!form.closest('[hidden]'));
+  assert.equal(shelf.querySelector('h2').textContent,'New song');assert.equal(d.querySelector('dialog[open]'),null);
+  const lyrics=form.querySelector('textarea');form.querySelector('input').value='Sunday song';lyrics.value='First verse\n\nChorus';
+  lyrics.dispatchEvent(new w.Event('input',{bubbles:true}));assert.equal(form.querySelector('small').textContent,'2 slides');
+  await form.onsubmit({preventDefault(){}});assert.equal(shelf.querySelector('h2').textContent,'Songs');
+  assert.equal(w.eval('item().title'),'Sunday song');assert.equal(w.eval('item().slides.length'),2);
+  assert.equal(w.eval('JSON.stringify(project.playlists)'),lists);assert.equal(w.eval('JSON.stringify(live)'),program);
+  assert.ok(shelf.querySelector('[aria-label="Add Sunday song to the presentation"]'));
+ }finally{close();}
+});
+
+test('Bible drawer has compact search and authorized verse results without promotional copy',async()=>{
+ const {w,d,close}=await open();const $=id=>d.getElementById(id);
+ try{
+  w.AxiomBibles.search=async version=>({translation:version,canPresent:true,copyright:'Licensed attribution',verses:[{book:'John',chapter:3,verse:16,text:'Test Scripture'}]});
+  $('next-bible').click();const shelf=$('next-bible-panel'),row=shelf.querySelector('.sidebar-bible-toolbar');
+  assert.ok(row.contains($('bible-query'))&&row.contains($('bible-version'))&&row.contains($('search-bible')));
+  assert.equal($('bible-hint').textContent,'');assert.ok(!shelf.textContent.includes('Shortcuts'));assert.ok($('add-bible').hidden);
+  $('bible-version').value='WEB';$('bible-query').value='John 3:16';$('search-bible').click();
+  await new Promise(r=>setTimeout(r,20));assert.ok(!$('add-bible').hidden);
+  assert.equal($('bible-attribution').textContent,'Licensed attribution');
+  assert.match($('bible-results').textContent,/John 3:16.*Test Scripture/);
+  assert.equal(w.eval('live.slide'),null);$('add-bible').click();await new Promise(r=>setTimeout(r,20));assert.equal(w.eval('slide().text'),'Test Scripture');
+  assert.equal(w.eval('live.slide'),null);
  }finally{close();}
 });
