@@ -1,31 +1,37 @@
 'use strict';
 const {randomBytes}=require('node:crypto'),{db,transaction}=require('./db.cjs'),S=require('./stripe.cjs'),{fail}=require('./security.cjs');
 const objectId=S.id,terminal=new Set(['canceled','incomplete_expired']);
-function priceValid(price){return objectId(price?.product)==='axiom_church_workspace'&&price?.active&&price.currency==='usd'&&price.unit_amount===999&&price.type==='recurring'&&price.recurring?.interval==='month'&&price.recurring.interval_count===1;}
-function subscriptionValid(sub,cfg){return sub.livemode===cfg.livemode&&sub.items?.data?.length===1&&objectId(sub.items.data[0].price)===cfg.price&&sub.items.data[0].quantity===1;}
+function priceValid(price,currency='gbp'){return objectId(price?.product)==='axiom_church_workspace'&&price?.active&&price.currency===currency&&price.unit_amount===999&&price.type==='recurring'&&price.recurring?.interval==='month'&&price.recurring.interval_count===1;}
+function acceptedPrice(id,cfg){return !!id&&(id===cfg.price||id===cfg.legacyPrice);}
+function subscriptionValid(sub,cfg){return sub.livemode===cfg.livemode&&sub.items?.data?.length===1&&acceptedPrice(objectId(sub.items.data[0].price),cfg)&&sub.items.data[0].quantity===1;}
 function invoiceSubscription(invoice){return invoice?.parent?.type==='subscription_details'?objectId(invoice.parent.subscription_details.subscription):null;}
 function paidEnd(invoice,sub,cfg){
  if(!invoice||invoice.status!=='paid'||objectId(invoice.customer)!==objectId(sub.customer)||invoiceSubscription(invoice)!==sub.id)return null;
- const ends=(invoice.lines?.data||[]).filter(line=>objectId(line.pricing?.price_details?.price||line.price)===cfg.price).map(line=>line.period?.end).filter(Number.isFinite);
+ const ends=(invoice.lines?.data||[]).filter(line=>objectId(line.pricing?.price_details?.price||line.price)===(objectId(sub.items?.data?.[0]?.price)||cfg.price)).map(line=>line.period?.end).filter(Number.isFinite);
  return ends.length?new Date(Math.max(...ends)*1000):null;
 }
-function view(row,cfg,canManage){return {enabled:cfg.enabled,mode:cfg.livemode?'live':'test',enforced:cfg.enforce,canManage,amount:999,currency:'usd',interval:'month',status:row?.status||'none',access:S.entitlement(row),paidUntil:row?.paid_until||null,cancelAtPeriodEnd:!!row?.cancel_at_period_end,needsReview:!!row?.risk_state,canOpenPortal:!!row?.customer_id};}
+function view(row,cfg,canManage){return {enabled:cfg.enabled,mode:cfg.livemode?'live':'test',enforced:cfg.enforce,canManage,amount:cfg.amount,currency:row?.price_id===cfg.legacyPrice&&cfg.legacyPrice?'usd':cfg.currency,interval:cfg.interval,status:row?.status||'none',access:S.entitlement(row),paidUntil:row?.paid_until||null,cancelAtPeriodEnd:!!row?.cancel_at_period_end,needsReview:!!row?.risk_state,canOpenPortal:!!row?.customer_id};}
 async function lock(client,church,mode){if(!(await client.query('SELECT id FROM axiom.churches WHERE id=$1 FOR KEY SHARE',[church])).rows.length)fail(404,'Church not found');await client.query('INSERT INTO axiom.billing_accounts(church_id,livemode) VALUES($1,$2) ON CONFLICT DO NOTHING',[church,mode]);return (await client.query('SELECT * FROM axiom.billing_accounts WHERE church_id=$1 AND livemode=$2 FOR UPDATE',[church,mode])).rows[0];}
 async function sync(client,row,subscriptionId,cfg,api,invoiceId){
  const sub=await api.subscriptions.retrieve(subscriptionId,{expand:['latest_invoice']});
  if(!subscriptionValid(sub,cfg)||objectId(sub.customer)!==row.customer_id)return false;
  if(row.subscription_id&&row.subscription_id!==sub.id){const current=await api.subscriptions.retrieve(row.subscription_id);if(!terminal.has(current.status))return false;}
  const invoice=invoiceId?await api.invoices.retrieve(invoiceId):typeof sub.latest_invoice==='object'?sub.latest_invoice:null,end=paidEnd(invoice,sub,cfg),same=row.subscription_id===sub.id;
- await client.query(`UPDATE axiom.billing_accounts SET subscription_id=$3,status=$4,price_id=$5,cancel_at_period_end=$6,paid_until=CASE WHEN $7::timestamptz IS NOT NULL THEN CASE WHEN $8::boolean THEN GREATEST(paid_until,$7::timestamptz) ELSE $7::timestamptz END WHEN $8::boolean THEN paid_until ELSE NULL END,paid_at=CASE WHEN $7::timestamptz IS NOT NULL THEN now() WHEN $8::boolean THEN paid_at ELSE NULL END,risk_state=CASE WHEN $8::boolean THEN risk_state ELSE NULL END,updated_at=now() WHERE church_id=$1 AND livemode=$2`,[row.church_id,cfg.livemode,sub.id,sub.status,cfg.price,!!sub.cancel_at_period_end,end,same]);return true;
+ await client.query(`UPDATE axiom.billing_accounts SET subscription_id=$3,status=$4,price_id=$5,cancel_at_period_end=$6,paid_until=CASE WHEN $7::timestamptz IS NOT NULL THEN CASE WHEN $8::boolean THEN GREATEST(paid_until,$7::timestamptz) ELSE $7::timestamptz END WHEN $8::boolean THEN paid_until ELSE NULL END,paid_at=CASE WHEN $7::timestamptz IS NOT NULL THEN now() WHEN $8::boolean THEN paid_at ELSE NULL END,risk_state=CASE WHEN $8::boolean THEN risk_state ELSE NULL END,updated_at=now() WHERE church_id=$1 AND livemode=$2`,[row.church_id,cfg.livemode,sub.id,sub.status,objectId(sub.items.data[0].price),!!sub.cancel_at_period_end,end,same]);return true;
 }
 function rolloutRequired(createdAt,cfg){return cfg.enforce&&(!cfg.enforceSince||new Date(createdAt)>=new Date(cfg.enforceSince));}
 async function required(church,cfg){if(!cfg.enforce)return false;if(!cfg.enforceSince)return true;const row=(await db().query('SELECT created_at FROM axiom.churches WHERE id=$1',[church])).rows[0];if(!row)fail(404,'Church not found');return rolloutRequired(row.created_at,cfg);}
 async function status(church,canManage){const cfg=S.settings(),enforced=await required(church,cfg);if(!cfg.enabled)return view(null,{...cfg,enforce:enforced},canManage);const row=(await db().query('SELECT * FROM axiom.billing_accounts WHERE church_id=$1 AND livemode=$2',[church,cfg.livemode])).rows[0];return view(row,{...cfg,enforce:enforced},canManage);}
 async function checkout(church){const cfg=S.settings();if(!cfg.enabled)fail(503,'Subscriptions are not available yet. No payment has been taken.');const api=S.stripe();
- return transaction(async client=>{const row=await lock(client,church,cfg.livemode);const price=await api.prices.retrieve(cfg.price);if(!priceValid(price))fail(503,'The subscription price needs configuration. No payment has been taken.');
+ return transaction(async client=>{const row=await lock(client,church,cfg.livemode);const price=await api.prices.retrieve(cfg.price);if(!priceValid(price,cfg.currency))fail(503,'The subscription price needs configuration. No payment has been taken.');
   if(!row.customer_id){const info=(await client.query('SELECT name FROM axiom.churches WHERE id=$1',[church])).rows[0];const customer=await api.customers.create({name:info.name,metadata:{axiom_church_id:church}},{idempotencyKey:'axiom-customer-'+cfg.livemode+'-'+church});row.customer_id=customer.id;await client.query('UPDATE axiom.billing_accounts SET customer_id=$3 WHERE church_id=$1 AND livemode=$2',[church,cfg.livemode,customer.id]);}
   for await(const sub of api.subscriptions.list({customer:row.customer_id,status:'all',limit:100})){if(subscriptionValid(sub,cfg)&&!terminal.has(sub.status))fail(409,'This church already has a subscription or a pending payment. Use Manage subscription.');}
-  if(row.checkout_session_id){const existing=await api.checkout.sessions.retrieve(row.checkout_session_id);if(existing.status==='open'&&existing.expires_at*1000>Date.now())return {url:existing.url};}
+  if(row.checkout_session_id){let existing=await api.checkout.sessions.retrieve(row.checkout_session_id,{expand:['line_items']});
+   if(existing.status==='open'&&existing.expires_at*1000>Date.now()){
+    const lines=existing.line_items?.data;
+    if(lines?.length===1&&objectId(lines[0].price)===cfg.price&&lines[0].quantity===1)return {url:existing.url};
+    try{await api.checkout.sessions.expire(existing.id);}catch(error){existing=await api.checkout.sessions.retrieve(existing.id);if(existing.status!=='expired')throw error;}
+   }}
   const suffix=[...randomBytes(8)].map(n=>String.fromCharCode(97+n%26)).join('');
   const session=await api.checkout.sessions.create({mode:'subscription',branding_settings:{display_name:'Axiom',button_color:'#7048c7'},adaptive_pricing:{enabled:false},customer:row.customer_id,client_reference_id:church,line_items:[{price:cfg.price,quantity:1}],integration_identifier:'axiom-church-'+suffix,success_url:cfg.origin+'/workspace.html?church='+church+'&billing=success',cancel_url:cfg.origin+'/workspace.html?church='+church+'&billing=cancelled',customer_update:{address:'auto',name:'auto'}},{idempotencyKey:'axiom-checkout-'+church+'-'+suffix});
   await client.query('UPDATE axiom.billing_accounts SET checkout_session_id=$3,updated_at=now() WHERE church_id=$1 AND livemode=$2',[church,cfg.livemode,session.id]);return {url:session.url};
