@@ -51,8 +51,16 @@ ipcMain.handle('events-displays',event=>{
  const primary=screen.getPrimaryDisplay().id;
  return screen.getAllDisplays().map((d,i)=>({id:d.id,primary:d.id===primary,label:d.label||'Display '+(i+1)}));
 });
+ipcMain.handle('events-save-slide',async(event,base64)=>{
+ if(!eventOperator(event)||typeof base64!=='string'||base64.length>12*1024*1024)throw Error('Invalid slide image.');
+ const bytes=Buffer.from(base64,'base64');
+ if(bytes.length<32||!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw Error('Invalid slide image.');
+ const fs=require('node:fs/promises'),folder=path.join(app.getPath('userData'),'media'),name=require('node:crypto').randomUUID()+'.png';
+ await fs.mkdir(folder,{recursive:true});await fs.writeFile(path.join(folder,name),bytes,{flag:'wx'});
+ return {src:'presenter://app/local-media/'+name,type:'image/png',size:bytes.length};
+});
 ipcMain.handle('events-media-check',async (event,list)=>{
- if(!eventOperator(event)||!Array.isArray(list)||list.length>500)throw Error('Not allowed');
+ if(!eventOperator(event)||!Array.isArray(list)||list.length>200)throw Error('Not allowed');
  const fs=require('node:fs/promises'),store=require('./media-store.cjs').createMediaStore(app.getPath('userData'));
  return Promise.all(list.map(async item=>{try{const m=/^presenter:\/\/app\/local-media\/([^/?#]+)$/.exec(item);return !!m&&(await fs.stat(store.resolve(m[1]))).isFile();}catch{return false;}}));
 });
