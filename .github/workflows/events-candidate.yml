@@ -1,0 +1,40 @@
+name: Axiom Events candidate
+on:
+  push:
+    branches: [events-desktop]
+permissions:
+  contents: read
+jobs:
+  verify-and-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 28
+    env:
+      AXIOM_EVENTS_CANDIDATE: 'true'
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm ci --prefix desktop
+      - if: runner.os == 'Windows'
+        run: npm run package --prefix desktop -- --win --x64
+      - if: runner.os == 'macOS'
+        run: npm run package --prefix desktop -- --mac --arm64 --x64
+      - run: node desktop/events-smoke.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: axiom-events-preview-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/release/Axiom-Events-Preview-*.exe
+            desktop/release/Axiom-Events-Preview-*.zip
+            desktop/release/Axiom-Events-Preview-*.dmg
