@@ -68,7 +68,7 @@ for(const selector of ['.sermon-manual','.sermon-transcript-details','.sermon-pr
 el('desk-settings').append(aiSettings);
 const aiLabel=make('span','desk-ai-label','AxiomAI Beta');aiButton.append(aiLabel);
 function paintAI(){const active=start.getAttribute('aria-pressed')==='true';aiLabel.textContent=active?'AxiomAI Beta (Recording)':'AxiomAI Beta';aiButton.setAttribute('aria-pressed',String(active));aiButton.title=active?'Stop AxiomAI listening':'Listen for Bible passages';aiButton.ariaLabel=active?'Stop AxiomAI listening':'Start AxiomAI listening';}
-aiButton.onclick=()=>{if(start.disabled){notice('Live listening is unavailable on this device. You can still search in Bible.');return;}start.click();paintAI();};
+aiButton.onclick=()=>{if(start.disabled)return;start.click();paintAI();};
 new MutationObserver(paintAI).observe(start,{attributes:true,attributeFilter:['aria-pressed']});
 new MutationObserver(()=>{if(start.getAttribute('aria-pressed')!=='true'&&el('sermon-status').textContent&&!['Ready when you are.','Listening stopped.'].includes(el('sermon-status').textContent))notice(el('sermon-status').textContent);}).observe(el('sermon-status'),{childList:true,subtree:true,characterData:true});
 paintAI();

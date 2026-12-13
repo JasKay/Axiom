@@ -20,14 +20,24 @@ function create({open,close,head,team,settings}){
   await addItem(content.title,content.slides.map(s=>({...clone(s),id:State.uid()})),{target:target(),lyrics:true,keepSongSource:true});
   window.AxiomPremium?.feedback('Song added','Added to the current presentation');
  });}
+ // Titles identify the reusable song, not different arrangements saved in services.
+ const songKey=name=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+ function catalogSongs(){
+  const saved=new Set((project.playlists||[]).flatMap(p=>p.itemIds)),unique=new Map();
+  const library=project.library.filter(i=>!i.songSnapshot&&(i.contentType==='lyrics'||(saved.has(i.id)&&!i.contentType&&i.slides.length&&i.slides.every(s=>s.kind==='text'&&!s.footer))));
+  const rank=i=>i.songSource?2:saved.has(i.id)?1:0;
+  for(const item of library){
+   const key=songKey(item.title),current=unique.get(key);
+   if(key&&(!current||rank(item)>rank(current)))unique.set(key,item);
+  }
+  return unique;
+ }
  let songStamp='';
  function paintSongs(){
   if(!project)return;
-  const saved=new Set((project.playlists||[]).flatMap(p=>p.itemIds)),needle=search.value.trim().toLowerCase(),unique=new Map();
-  // Prefer the curated source to the copies created for individual services.
-  const library=project.library.filter(i=>i.contentType==='lyrics'||saved.has(i.id)).sort((a,b)=>Number(saved.has(b.id))-Number(saved.has(a.id)));
-  for(const item of library){const key=item.title.trim().toLowerCase();const signature=JSON.stringify([key,item.slides.map(s=>s.text)]);if(key.includes(needle)&&!unique.has(signature))unique.set(signature,item);}
-  const records=[...unique.values()].sort((a,b)=>a.title.localeCompare(b.title)),stamp=JSON.stringify([needle,records.map(r=>[r.id,r.title,r.slides?.length])]);if(stamp===songStamp)return;songStamp=stamp;
+  const needle=songKey(search.value);
+  const records=[...catalogSongs()].filter(([key])=>key.includes(needle)).map(([,item])=>item).sort((a,b)=>a.title.localeCompare(b.title));
+  const stamp=JSON.stringify([needle,records.map(r=>[r.id,r.title,r.slides?.length])]);if(stamp===songStamp)return;songStamp=stamp;
   songList.replaceChildren();
   if(!records.length){songEmpty.textContent=needle?'No matching songs.':'No saved songs yet.';songList.append(songEmpty);return;}
   for(const record of records){
@@ -52,7 +62,10 @@ function create({open,close,head,team,settings}){
  version.setAttribute('aria-label','Translation');legacySearch.remove();legacyTranslation.hidden=true;
  const hideBibleAdd=()=>{bibleAdd.hidden=bibleAdd.disabled;};
  const bibleAdd=bible.querySelector('#add-bible');bibleAdd.textContent='Add to presentation';bibleAdd.onclick=addBiblePassage;
- const extra=bible.querySelector('.asset-advanced');extra.querySelector('summary').textContent='Import translation';
+ const extra=bible.querySelector('.asset-advanced'),importBible=extra.querySelector('#import-bible'),importRow=el('div','sidebar-bible-add-row');
+ importBible.textContent='+ Add Bible';importBible.setAttribute('aria-label','Add Bible');
+ importBible.title='Import a Bible translation you have permission to use';
+ importRow.append(importBible);bibleToolbar.after(importRow);extra.remove();
  bibleAdd.after(bible.querySelector('#bible-attribution'));
  hideBibleAdd();new MutationObserver(hideBibleAdd).observe(bibleAdd,{attributes:true,attributeFilter:['disabled']});
 
@@ -89,6 +102,17 @@ function create({open,close,head,team,settings}){
    nodes[0].firstChild.nodeValue='Theme';
    const select=nodes[0].querySelector('select');select.options[0].text='Dark';select.options[1].text='Light';
    nodes[0].classList.add('sidebar-settings-theme');
+   const scriptureSelect=el('select');scriptureSelect.id='next-scripture-theme';scriptureSelect.setAttribute('aria-label','Bible theme');
+   const swatch=el('span','sidebar-scripture-theme-swatch');swatch.setAttribute('aria-hidden','true');swatch.textContent='Aa';
+   for(const theme of State.scriptureThemes)scriptureSelect.append(new Option(theme.label,theme.id));
+   const refreshSwatch=()=>{const theme=State.scriptureTheme();scriptureSelect.value=theme.id;swatch.style.backgroundColor=theme.bg;swatch.style.color=theme.fg;};
+   refreshSwatch();
+   scriptureSelect.onchange=()=>{if(!State.setScriptureTheme(scriptureSelect.value))notice('Could not save the Scripture theme.');refreshSwatch();};
+   const scriptureField=field('Bible theme',scriptureSelect);
+   const scriptureRow=el('div','sidebar-scripture-theme');scriptureRow.append(scriptureField,swatch);
+   const help=el('p','sidebar-empty','For new Bible slides. Existing slides stay as they are.');help.id='next-scripture-theme-help';
+   scriptureSelect.setAttribute('aria-describedby',help.id);
+   nodes.push(scriptureRow,help);
   }
   const workspaceLabel=nodes[0].querySelector?.('.workspace-picker label');if(workspaceLabel)workspaceLabel.textContent='Church';
   group.append(heading,...nodes);prefsBody.append(group);
@@ -97,13 +121,26 @@ function create({open,close,head,team,settings}){
 
  const add=el('section','sidebar-tool');add.id='next-add-panel';
  const addBody=el('div','sidebar-body sidebar-add'),menu=el('div','sidebar-add-menu'),addForm=el('form','sidebar-compose'),buttons=el('div','sidebar-compose-actions');
- const caption=el('p','sidebar-empty'),title=el('input'),content=el('textarea'),error=el('p','sidebar-form-error'),count=el('small','sidebar-empty'),submit=button('Add to presentation',()=>{}),back=button('Back',()=>songsOwnComposer?closeSongComposer():selectForm(null));
+ const caption=el('p','sidebar-empty'),title=el('input'),content=el('textarea'),error=el('p','sidebar-form-error'),count=el('small','sidebar-empty'),editExisting=button('Edit existing song',()=>{}),submit=button('Add to presentation',()=>{}),back=button('Back',()=>songsOwnComposer?closeSongComposer():selectForm(null));
  title.maxLength=120;content.required=true;content.maxLength=20000;content.rows=7;submit.type='submit';submit.classList.add('primary');error.setAttribute('role','alert');error.hidden=true;
- const titleField=field('Title',title),contentField=field('Text',content);count.setAttribute('role','status');buttons.append(back,submit);addForm.append(titleField,contentField,caption,count,error,buttons);
- const media=el('div','sidebar-add-menu sidebar-media');const status=el('p','sidebar-empty');status.setAttribute('role','status');
- media.append(el('p','sidebar-empty','Add a file from this device.'),button('Images',()=>doImport('image'),'next-add-images'),button('Videos',()=>doImport('video'),'next-add-videos'),button('PDF or PowerPoint',()=>doImport('document'),'next-add-document'),button('Back',()=>selectForm(null)),status);
- if(window.AxiomCamera)media.insertBefore(button('Live camera',()=>window.AxiomCamera.open(),'next-add-camera'),status.previousElementSibling);
- let kind=null,destination=null,importing=false,editorId=null,songsOwnComposer=false;
+ const titleField=field('Title',title),contentField=field('Text',content);count.setAttribute('role','status');editExisting.hidden=true;buttons.append(back,submit);addForm.append(titleField,contentField,caption,count,error,editExisting,buttons);
+ const media=el('div','sidebar-add-menu sidebar-media'),mediaHeading=el('h3','','Add media'),mediaOptions=el('div','sidebar-media-options'),status=el('p','sidebar-empty');
+ status.setAttribute('role','status');
+ function mediaOption(label,description,id,ink,action){
+  const control=button('',action,id),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',ink);svg.append(path);
+  const copy=el('span','sidebar-media-label');copy.append(el('strong','',label),el('small','',description));
+  control.classList.add('sidebar-media-option');control.ariaLabel=label;control.append(svg,copy);return control;
+ }
+ mediaOptions.append(
+  mediaOption('Images','Photos and artwork','next-add-images','M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01',()=>doImport('image')),
+  mediaOption('Videos','Video clips and loops','next-add-videos','M4 5h16v14H4z m6 4 5 3-5 3z',()=>doImport('video')),
+  mediaOption('PDF or PowerPoint','Import pages as slides','next-add-document','M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h6',()=>doImport('document'))
+ );
+ if(window.AxiomCamera)mediaOptions.append(mediaOption('Live camera','Connect a video source','next-add-camera','M3 7h12v10H3z m12 3 6-3v10l-6-3',()=>window.AxiomCamera.open()));
+ const mediaBack=button('Back',()=>{selectForm(null);get('desk-add-media').focus();});mediaBack.classList.add('sidebar-media-back');
+ media.append(mediaHeading,mediaOptions,status,mediaBack);
+ let kind=null,destination=null,importing=false,editorId=null,songsOwnComposer=false,saving=false;
  function closeSongComposer(focus=true){
   songsOwnComposer=false;songsTitle.textContent='Songs';songToolbar.hidden=songList.hidden=false;
   addBody.insertBefore(addForm,media);selectForm(null);
@@ -113,30 +150,31 @@ function create({open,close,head,team,settings}){
   songsOwnComposer=true;songsTitle.textContent=song?'Edit song':'New song';
   songToolbar.hidden=songList.hidden=true;songsBody.append(addForm);
   selectForm('song');
-  if(song){editorId=song.id;title.value=song.title;content.value=song.slides.map(s=>s.text||'').join('\n\n');submit.textContent='Save lyrics';paintCount();}
+  if(song){editorId=song.id;title.value=song.title;content.value=song.slides.map(s=>s.text||'').join('\n\n');caption.textContent='Blank line between verses. Changes apply to future uses of this song.';submit.textContent='Save lyrics';paintCount();}
  }
  function selectForm(next){
   kind=next;editorId=null;menu.hidden=!!kind;addForm.hidden=kind!=='text'&&kind!=='song';media.hidden=kind!=='media';
   if(kind==='text'||kind==='song'){
    const lyrics=kind==='song';destination=target();const deck=service().decks.find(d=>d.id===destination.deckId);
    addForm.classList.toggle('sidebar-compose-song',lyrics);
-   caption.textContent=lyrics?'Blank line between verses.':'Blank lines separate paragraphs.';
+   caption.textContent=lyrics?'Blank line between verses.':'Leave a blank line to start a new slide.';
    titleField.firstChild.nodeValue=lyrics?'Song title':'Title (optional)';title.required=lyrics;
    title.placeholder=lyrics?'e.g. Amazing Grace':deck?.name||'Text slide';
    contentField.firstChild.nodeValue=lyrics?'Lyrics':'Text';content.placeholder=lyrics?'Paste or type lyrics…':'Type or paste text…';
-   addForm.reset();error.hidden=true;submit.textContent='Add to presentation';paintCount();title.focus();
-  }else if(kind==='media'){status.textContent='';get('next-add-images').focus();}
+   addForm.reset();error.hidden=editExisting.hidden=true;submit.textContent='Add to presentation';paintCount();title.focus();
+  }else if(kind==='media'){destination=target();status.textContent='';get('next-add-images').focus();}
  }
  function paintCount(){
-  count.hidden=kind!=='song';if(!count.hidden){const n=Model.lyricSlides(content.value).length;count.textContent=n+(n===1?' slide':' slides');}
+  count.hidden=kind!=='song'&&kind!=='text';if(!count.hidden){const n=(kind==='song'?Model.lyricSlides:Model.textSlides)(content.value).length;count.textContent=n+(n===1?' slide':' slides');}
  }
+ title.addEventListener('input',()=>{if(!editExisting.hidden){error.hidden=editExisting.hidden=true;}});
  content.addEventListener('input',paintCount);
  function editSong(id){
   const song=project.library.find(i=>i.id===id);if(!song)return;
   showSongComposer(song);
  }
  async function doImport(type){
-  if(importing)return;importing=true;const options={target:target(),onProgress:(_,message)=>status.textContent=message};
+  if(importing)return;importing=true;const options={target:destination||target(),onProgress:(_,message)=>status.textContent=message};
   const controls=[...media.querySelectorAll('button')];for(const b of controls)b.disabled=true;
   status.textContent='Choose your file…';
   try{const result=type==='document'?await importSlideDocument(options):await importMedia(type,false,options);status.textContent=result?'Added to the current presentation.':'';}
@@ -150,26 +188,45 @@ function create({open,close,head,team,settings}){
  }
  add.append(head('Add'),addBody);addBody.append(menu,addForm,media);selectForm(null);
  addForm.onsubmit=async e=>{
-  e.preventDefault();const lyrics=kind==='song',raw=content.value.trim(),name=title.value.trim(),dest=destination;if(!raw||lyrics&&!name)return;
-  const lines=lyrics?Model.lyricSlides(raw):[raw];
-  if(!lines.length||lines.length>500){error.textContent='Keep the song to 500 slides or fewer.';error.hidden=false;return;}
+  e.preventDefault();if(saving)return;
+  const lyrics=kind==='song',raw=content.value.trim(),name=lyrics?title.value.trim().replace(/\s+/g,' '):title.value.trim(),dest=destination;
+  if(!raw||lyrics&&!name)return;
+  const lines=(lyrics?Model.lyricSlides:Model.textSlides)(raw);
+  if(!lines.length||lines.length>500){error.textContent='Keep this to 500 slides or fewer.';error.hidden=false;return;}
+  const duplicate=lyrics&&catalogSongs().get(songKey(name));
+  if(duplicate&&duplicate.id!==editorId){
+   error.textContent='A song named “'+duplicate.title+'” already exists.';error.hidden=false;
+   editExisting.onclick=()=>showSongComposer(duplicate);editExisting.hidden=false;return;
+  }
+  saving=true;submit.disabled=true;
   try{
-   const slides=lines.map((t,i)=>({...((lyrics?State.lyricSlide:State.newTextSlide)||State.newSlide)(t),title:lyrics?'Slide '+(i+1):name||'Text slide'}));
+   const slides=lines.map((text,i)=>({...((lyrics?State.lyricSlide:State.newTextSlide)||State.newSlide)(text),title:lyrics||lines.length>1?'Slide '+(i+1):name||'Text slide'}));
    if(editorId){
+    const song=project.library.find(i=>i.id===editorId);
+    if(!song)throw Error('This song is no longer available.');
+    const uses=project.services.flatMap(service=>service.entries.filter(entry=>entry.itemId===song.id));
+    if(uses.length&&project.library.length>=3000)throw Error('The content library is full.');
     mutate(()=>{
-     const song=project.library.find(i=>i.id===editorId);
-     if(!song)throw Error('This song is no longer available.');
-     const playlist=(project.playlists||[]).find(p=>p.itemIds.includes(song.id));
-     const editable=playlist?AxiomCuration.editablePlaylistItem(project,playlist,song.id,State.uid):song;
-     editable.title=name;editable.contentType='lyrics';
-     editable.slides=slides.map((s,i)=>({...s,...editable.slides[i],id:editable.slides[i]?.id||s.id,text:s.text,title:s.title}));
+     // The library entry stays canonical. Existing service cues retain the lyrics and
+     // slide IDs they were prepared with, even if one is on-air at the moment.
+     if(uses.length){
+      const snapshot={...clone(song),id:State.uid(),songSnapshot:true};delete snapshot.songSource;
+      project.library.push(snapshot);uses.forEach(entry=>{entry.itemId=snapshot.id;});
+     }
+     // Hide older same-title variants in the song picker, without deleting their content.
+     const oldKey=songKey(song.title);
+     for(const item of project.library)if(item!==song&&item.contentType==='lyrics'&&songKey(item.title)===oldKey){item.songSnapshot=true;delete item.songSource;}
+     song.title=name;song.contentType='lyrics';song.songSource=true;
+     song.slides=slides.map((s,i)=>({...s,...song.slides[i],id:song.slides[i]?.id||s.id,text:s.text,title:s.title}));
     });
     closeSongComposer();paintSongs();window.AxiomPremium?.feedback('Lyrics saved','Your song is ready to reuse');return;
    }
-   await addItem(name||'Text slide',slides,{target:dest,lyrics});
+   const added=await addItem(name||'Text slide',slides,{target:dest,lyrics});
+   if(!added)return;
    if(songsOwnComposer){closeSongComposer();paintSongs();}else{selectForm(null);get(lyrics?'next-add-song':'desk-add-text').focus();}
    window.AxiomPremium?.feedback(lyrics?'Song added':'Text added','Added to the current presentation');
   }catch(e){error.textContent=e.message||'Could not add the slide.';error.hidden=false;}
+  finally{saving=false;submit.disabled=false;}
  };
  return {songs,bible,messages,settings:preferences,add,paintSongs,syncMessages,closeMessagesConnect,resetAdd:()=>songsOwnComposer?closeSongComposer(false):selectForm(null),showAdd:selectForm};
 }

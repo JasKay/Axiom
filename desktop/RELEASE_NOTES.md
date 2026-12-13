@@ -1,9 +1,9 @@
-# Axiom Pro 0.4.46
+# Axiom Pro 0.4.47
 
-- Keep Messages and Settings at the bottom of the left rail, and close panels from their own headings.
-- Give Running Order named headings and indented cues. Move and rename them without creating unintended slides.
-- Add and edit songs in the Songs panel. Search Bible on the same line as the translation selector without promotional copy.
-- Keep church sign-in inside Messages, organize Settings, and remove background selection counters.
-- Standardize the slide formatting controls and remove the Notes tab without deleting saved notes.
+- Organise Running Order with distinct Header and Sub-header rows and collapse sections when you don't need to see their cues.
+- Split text into slides at blank lines, keep one library entry per song, and add media from a cleaner drawer.
+- Add Bible editions through a compact Add Bible action. Use the listening control above Scripture search without connecting a church account.
+- Pick from four Scripture themes for new passages, and apply more backgrounds and Props in Assets.
+- Use a clearer Timer, consistent Settings controls, and centred audience actions.
 
-This release retains the 0.4.45 workspace format. The Mac downloads are not Apple-notarized.
+Mac installers are not Apple-notarized.

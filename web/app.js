@@ -17,13 +17,15 @@ function editorInsertTarget(){
  const dest=service(), entry=AxiomPresentations.entries(dest).find(e=>e.id===selectedEntry);
  return {serviceId:dest.id,deckId:dest.activeDeckId,entryId:entry?.id};
 }
-function addNamedSection(title,target){
+function addNamedSection(title,target,level=1){
  const dest=service();
- if(dest.id!==target.serviceId||dest.activeDeckId!==target.deckId||dest.archived)throw Error('The presentation changed. Reopen Add section.');
- if(project.library.length>=3000)throw Error('The content library is full.');
+ if(dest.id!==target.serviceId||dest.activeDeckId!==target.deckId||dest.archived)throw Error('The presentation changed. Reopen Running Order.');
+ if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');
+ const group=level===2&&AxiomPresentations.runningGroups(dest,project.library).find(g=>g.header?.id===target.parentId);
+ if(level===2&&!group)throw Error('Choose a header in this presentation.');
+ const entryId=group?(group.children.at(-1)||group.header).id:AxiomPresentations.runningSectionEnd(dest,project.library,target.entryId);
  mutate(()=>{
-  const header={id:State.uid(),title,sectionHeader:true,slides:[]};
-  const entryId=AxiomPresentations.runningSectionEnd(dest,project.library,target.entryId);
+  const header={id:State.uid(),title,sectionHeader:true,...(level===2?{sectionLevel:2}:{}),slides:[]};
   const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId});
   project.library.push(header);selectedEntry=attached.id;page=0;view='service';
  });
@@ -190,7 +192,7 @@ $('delete-service').onclick=()=>deleteLocalService(service().id);
 $('new-page').onclick=async()=>{const added=await addItem(State.nextName('New page',project.library.map(i=>i.title)),[State.newTextSlide()]);if(added?.entryId)window.AxiomPremium?.openEditor();else if(added?.itemId)window.AxiomPremium?.editContent(added.itemId);};$('add-slide').onclick=()=>{if(!item())return;mutate(()=>{item().slides.push(State.newSlide());page=item().slides.length-1;});};
 $('duplicate-slide').onclick=()=>{if(slide())mutate(()=>{item().slides.splice(page+1,0,{...clone(slide()),id:State.uid()});page++;});};$('delete-slide').onclick=()=>{if(!slide())return;mutate(()=>{AxiomCuration.deleteSlide(project,service().id,selectedEntry,slide().id,State.uid);});};
 for(const [id,delta]of [['slide-up',-1],['slide-down',1]])$(id).onclick=()=>{if(selectedPageIds().length>1)return shiftSelectedPages(delta);if(item()&&page+delta>=0&&page+delta<item().slides.length)mutate(()=>{State.move(item().slides,page,page+delta);page+=delta;});};
-$('duplicate-item').onclick=()=>{if(item()?.sectionHeader&&!item().slides.length)return run(()=>addNamedSection(item().title+' (copy)',editorInsertTarget()));if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
+$('duplicate-item').onclick=()=>{if(item()?.sectionHeader&&!item().slides.length)return run(()=>{const level=item().sectionLevel===2?2:1,target=editorInsertTarget();if(level===2)target.parentId=AxiomPresentations.runningGroups(service(),project.library).find(group=>group.children.some(entry=>entry.id===selectedEntry))?.header?.id;return addNamedSection(item().title+' (copy)',target,level);});if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
 $('new-lyrics').onclick=()=>$('lyrics-dialog').showModal();$('create-lyrics').onclick=async()=>{const texts=Model.lyricSlides($('lyrics-text').value);if(!texts.length)return notice('Enter some lyrics or text.');const added=await addItem($('lyrics-title').value.trim()||'Untitled song',texts.map((t,i)=>({...State.lyricSlide(t),title:'Page '+(i+1)})),{lyrics:true});if(added===null)return;$('lyrics-dialog').close();$('lyrics-title').value='';$('lyrics-text').value='';};
 function pick(accept,multiple=false){return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept=accept;input.multiple=multiple;input.onchange=()=>resolve([...input.files]);input.oncancel=()=>resolve([]);input.click();});}
 const readData=(file,type=MediaFiles.type(file))=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read '+file.name));r.readAsDataURL(type?file.slice(0,file.size,type):file);});

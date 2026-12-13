@@ -62,3 +62,13 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 }
 .stage .lyric-line{display:block;min-height:1em;white-space:pre}
 .stage .slide-text[data-lyric-wrap=balanced] .lyric-line{white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:balance}
+
+/* Restrained Scripture themes use authored colours, so ordinary slide edits
+   and photo backgrounds still work. No decoration is sent when text is cleared. */
+.stage[data-scripture-theme] .scripture-reference,
+.stage[data-scripture-theme] .scripture-translation{opacity:.88}
+.stage[data-scripture-theme=parchment] .scripture-reference{letter-spacing:.16em}
+.stage[data-scripture-theme=evergreen] .scripture-reference{letter-spacing:.12em}
+.stage[data-scripture-theme=open-book] .scripture-reference{display:flex;align-items:center;justify-content:center;gap:.65em}
+.scripture-book-mark{display:inline-block;width:1.65em;height:1.65em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+.stage[data-scripture-theme] .scripture-passage{text-align:inherit}

@@ -4,7 +4,21 @@ const uid=()=>globalThis.crypto.randomUUID();
 const newSlide=(text='Your page text')=>({id:uid(),kind:'text',text,title:'New page',footer:'',bg:'#382749',fg:'#f5eadc',font:48,fontFamily:'Sora',fontWeight:500,lineHeight:1.2,letterSpacing:-2,design:'dawn',align:'center',fit:'contain'});
 const newTextSlide=(text='')=>({...newSlide(text),title:'Text',textLayout:'paragraph',font:32,fontFamily:'Inter',typographyScale:'concept',fontWeight:500,lineHeight:1.32,letterSpacing:0,align:'left'});
 const lyricSlide=(text='')=>({...newSlide(text),title:'Lyrics',textLayout:'lyrics',font:35,fontFamily:'Inter',typographyScale:'concept',fontWeight:600,lineHeight:1.22,letterSpacing:0});
-function scriptureSlide(verse,translation){const reference=verse.reference||verse.book+' '+verse.chapter+':'+verse.verse;return {...newSlide(verse.text),title:reference,footer:reference+' · '+translation,design:'scripture',bg:'#17181e',fg:'#f4f1eb',font:40,fontFamily:'Sora',fontWeight:500,lineHeight:1.2,align:'center'};}
+// Save styling with the slide so the external display never depends on local preferences.
+const scriptureThemes=Object.freeze([
+ {id:'midnight',label:'Midnight',bg:'#17181e',fg:'#f4f1eb',fontFamily:'Sora'},
+ {id:'parchment',label:'Parchment',bg:'#f4ead6',fg:'#30271e',fontFamily:'Georgia'},
+ {id:'evergreen',label:'Evergreen',bg:'#172f28',fg:'#ecf2e6',fontFamily:'Inter'},
+ {id:'open-book',label:'Open Book',bg:'#262141',fg:'#f6efe9',fontFamily:'Georgia'}
+].map(Object.freeze));
+const scriptureThemeKey='axiom-scripture-theme';
+function scriptureTheme(){let value;try{value=root.localStorage?.getItem(scriptureThemeKey);}catch{}return scriptureThemes.find(t=>t.id===value)||scriptureThemes[0];}
+function setScriptureTheme(id){const theme=scriptureThemes.find(t=>t.id===id);if(!theme)return false;try{if(!root.localStorage)return false;root.localStorage.setItem(scriptureThemeKey,id);return true;}catch{return false;}}
+function scriptureSlide(verse,translation){
+ const reference=verse.reference||verse.book+' '+verse.chapter+':'+verse.verse;
+ const {id,bg,fg,fontFamily}=scriptureTheme();
+ return {...newSlide(verse.text),title:reference,footer:reference+' · '+translation,design:'scripture',scriptureTheme:id,bg,fg,font:40,fontFamily,typographyScale:'concept',fontWeight:500,lineHeight:1.2,letterSpacing:0,align:'center'};
+}
 function nextName(base,names){const used=new Set(names);if(!used.has(base))return base;let index=2;while(used.has(base+' '+index))index++;return base+' '+index;}
 function create(){const item={id:uid(),title:'Welcome',slides:[newSlide('Welcome\nWe’re glad you’re here')]};item.slides[0].title='Welcome';const service={id:uid(),name:'Default service',entries:[{id:uid(),itemId:item.id}]};return {version:2,services:[service],library:[item],bible:null,activeServiceId:service.id};}
 function migrate(data){if(!data)return create();if(data.version===2)return validate(data);if(Array.isArray(data.items)){const items=data.items.map(i=>({...i,id:i.id||uid()}));const service={id:uid(),name:'Imported service',entries:items.map(i=>({id:uid(),itemId:i.id}))};return validate({version:2,services:[service],library:items,bible:data.bible||null,activeServiceId:service.id});}throw Error('Unsupported workspace format');}
@@ -14,5 +28,5 @@ function validate(p){if(!p||p.version!==2||!Array.isArray(p.library)||!Array.isA
 function service(p){return p.services.find(s=>s.id===p.activeServiceId)||p.services[0];}
 function pages(p,s=service(p)){return s.entries.flatMap(entry=>{const item=p.library.find(i=>i.id===entry.itemId);return item?item.slides.map((slide,index)=>({entryId:entry.id,itemId:item.id,slideId:slide.id,index,slide,title:item.title})):[];});}
 function move(array,from,to){if(from<0||from>=array.length||to<0||to>=array.length)return false;array.splice(to,0,array.splice(from,1)[0]);return true;}
-const api={nextName,uid,newSlide,newTextSlide,lyricSlide,scriptureSlide,create,migrate,validate,service,pages,move};if(typeof module!=='undefined')module.exports=api;else root.State=api;
+const api={nextName,uid,newSlide,newTextSlide,lyricSlide,scriptureSlide,scriptureThemes,scriptureTheme,setScriptureTheme,create,migrate,validate,service,pages,move};if(typeof module!=='undefined')module.exports=api;else root.State=api;
 })(globalThis);

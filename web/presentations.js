@@ -18,7 +18,8 @@ function runningGroups(service,library){
  const items=new Map(library.map(item=>[item.id,item]));
  const groups=[{header:null,children:[]}];
  for(const row of entries(service)){
-  if(items.get(row.itemId)?.sectionHeader===true)groups.push({header:row,children:[]});
+  const item=items.get(row.itemId);
+  if(item?.sectionHeader===true&&item.sectionLevel!==2)groups.push({header:row,children:[]});
   else groups.at(-1).children.push(row);
  }
  return groups;
@@ -33,7 +34,32 @@ function moveRunning(service,library,id,target,before){
  const source=groups.findIndex(({header,children})=>header?.id===id||children.some(row=>row.id===id));
  const dest=groups.findIndex(({header,children})=>header?.id===target||children.some(row=>row.id===target));
  if(source<0||dest<0)return false;
- if(groups[source].header?.id!==id)return typeof before==='boolean'?moveAt(service,id,target,before):move(service,id,target);
+ if(groups[source].header?.id!==id){
+  const items=new Map(library.map(item=>[item.id,item]));
+  const isSub=row=>items.get(row.itemId)?.sectionHeader===true&&items.get(row.itemId)?.sectionLevel===2;
+  const children=groups[source].children;
+  const from=children.findIndex(row=>row.id===id);
+  if(!isSub(children[from]))return typeof before==='boolean'?moveAt(service,id,target,before):move(service,id,target);
+  if(!groups[dest].header)return false;
+  const next=children.findIndex((row,i)=>i>from&&isSub(row));
+  const block=children.slice(from,next<0?children.length:next);
+  const blockIds=new Set(block.map(row=>row.id));
+  if(blockIds.has(target))return false;
+  const active=entries(service),movingDown=active.findIndex(row=>row.id===id)<active.findIndex(row=>row.id===target);
+  const destination=groups[dest],at=destination.children.findIndex(row=>row.id===target);
+  let reference=destination.header,insertBefore=false;
+  if(at>=0){
+   const prior=destination.children.slice(0,at+1).findLastIndex(isSub);
+   const following=prior<0?-1:destination.children.findIndex((row,i)=>i>prior&&isSub(row));
+   insertBefore=typeof before==='boolean'?before:!movingDown;
+   reference=prior<0?destination.children[at]:insertBefore?destination.children[prior]:destination.children[(following<0?destination.children.length:following)-1];
+  }
+  if(blockIds.has(reference.id))return false;
+  const rest=active.filter(row=>!blockIds.has(row.id)),position=rest.indexOf(reference)+(insertBefore?0:1);
+  rest.splice(position,0,...block);
+  let cursor=0;service.entries=service.entries.map(row=>row.deckId===service.activeDeckId?rest[cursor++]:row);
+  return true;
+ }
  if(source===dest)return false;
  // The first group contains any unsectioned material; a header must never absorb it.
  if(dest===0)return false;

@@ -350,6 +350,21 @@ test('canvas properties and Assets share the same independent cross-section sele
   $('next-undo').click();
   assert.deepEqual(state().map(s=>s[4]),['data:image/png;base64,iVBORw0KGgo=',null,'data:image/png;base64,iVBORw0KGgo=']);
   assert.equal(w.eval('JSON.stringify(live)'),onAir);
+  const palette=['Wine velvet','Deep cobalt','Soft sage','Burnished copper'];
+  for(const name of palette){
+   assert.ok($('next-template-library').querySelector('[aria-label="Apply '+name+' background"]'),name);
+   assert.ok($('next-prop-library').querySelector('[aria-label="Apply '+name+' prop"]'),name);
+  }
+  $('next-library-backgrounds').click();
+  $('next-template-library').querySelector('[aria-label="Apply Deep cobalt background"]').click();
+  assert.deepEqual(state().map(s=>s.slice(1)),[['Manrope',60,'#123358',null],['Inter',20,'#382749',null],['Manrope',60,'#123358',null]]);
+  $('next-library-props').click();
+  $('next-prop-library').querySelector('[aria-label="Apply Soft sage prop"]').click();
+  assert.deepEqual(state().map(s=>s.slice(1)),[['Manrope',41,'#dee9de',null],['Inter',20,'#382749',null],['Manrope',41,'#dee9de',null]]);
+  assert.equal(w.eval('slide().fg'),'#213831');
+  $('next-prop-library').querySelector('[aria-label="Apply Quiet current prop"]').click();
+  assert.deepEqual(JSON.parse(w.eval('JSON.stringify(AxiomNext.refs().map(r=>r.slide.motion))')),['ocean',null,'ocean']);
+  assert.equal(w.eval('JSON.stringify(live)'),onAir);
   w.eval('State.validate(structuredClone(project))');
  }finally{close();}
 });
