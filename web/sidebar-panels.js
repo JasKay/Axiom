@@ -53,6 +53,7 @@ function create({open,close,head,team,settings}){
  const hideBibleAdd=()=>{bibleAdd.hidden=bibleAdd.disabled;};
  const bibleAdd=bible.querySelector('#add-bible');bibleAdd.textContent='Add to presentation';bibleAdd.onclick=addBiblePassage;
  const extra=bible.querySelector('.asset-advanced');extra.querySelector('summary').textContent='Import translation';
+ bibleAdd.after(bible.querySelector('#bible-attribution'));
  hideBibleAdd();new MutationObserver(hideBibleAdd).observe(bibleAdd,{attributes:true,attributeFilter:['disabled']});
 
  const messages=el('section','sidebar-tool');messages.id='next-messages';
@@ -119,7 +120,7 @@ function create({open,close,head,team,settings}){
   if(kind==='text'||kind==='song'){
    const lyrics=kind==='song';destination=target();const deck=service().decks.find(d=>d.id===destination.deckId);
    addForm.classList.toggle('sidebar-compose-song',lyrics);
-   caption.textContent=lyrics?'Separate verses with a blank line.':'Blank lines separate paragraphs.';
+   caption.textContent=lyrics?'Blank line between verses.':'Blank lines separate paragraphs.';
    titleField.firstChild.nodeValue=lyrics?'Song title':'Title (optional)';title.required=lyrics;
    title.placeholder=lyrics?'e.g. Amazing Grace':deck?.name||'Text slide';
    contentField.firstChild.nodeValue=lyrics?'Lyrics':'Text';content.placeholder=lyrics?'Paste or type lyrics…':'Type or paste text…';

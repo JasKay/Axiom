@@ -9,7 +9,7 @@ module.exports=async function(p){
   else {if(await picker.isVisible())await p.locator('#next-services-back').click();await picker.waitFor({state:'hidden'});}
  };
  const presentation=async name=>{await session(true);await p.locator('.studio-service.current .tree-add-presentation').click();await p.locator('#deck-inline-name').fill(name);await p.locator('#deck-inline-name').press('Enter');await session(false);};
- const option=async id=>{await session(true);assert.equal(await picker.locator('.next-presentation-actions').count(),0);const current=picker.locator('.studio-service.current');const category=current.locator('xpath=..');if(!(await category.getAttribute('open')!==null))await category.locator(':scope > summary').click();if(await current.getAttribute('open')===null)await current.locator(':scope > summary').click();await current.locator('.studio-deck[aria-current=page]').click({button:'right'});await p.locator('.desk-context-menu[open] #'+id).click();await session(false);};
+ const option=async id=>{await session(true);assert.equal(await picker.locator('.next-presentation-actions').count(),0);const current=picker.locator('.studio-service.current');const category=current.locator('xpath=..');if(await category.getAttribute('open')===null)await category.locator(':scope > summary').click();if(await current.getAttribute('open')===null)await current.locator(':scope > summary').click();await current.locator('.studio-deck[aria-current=page]').click({button:'right'});await p.locator('.desk-context-menu[open] #'+id).click();await session(false);};
  const saved=await p.evaluate(()=>structuredClone(project));
  try{
   await p.evaluate(()=>{project=State.create();selectedEntry=null;page=0;normaliseSelection();setView('service');});

@@ -60,6 +60,7 @@ function drawAccount(){
  d.querySelector('#account-submit').textContent=signup?(joining?'Create account & join church':'Create church & account'):'Log in to your workspace';
  d.querySelector('#account-toggle').textContent=signup?'Already have an account? Sign in':'New to Axiom? Register or join your church';
  if(d.classList.contains('sidebar-inline-account'))d.querySelector('#account-title').textContent=signup?'Join church':'Sign in';
+ d.classList.toggle('sidebar-account-joining',signup);
  d.querySelector('#account-error').textContent='';
 }
 async function resolveInvitation(){

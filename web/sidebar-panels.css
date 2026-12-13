@@ -153,7 +153,7 @@ body.pro-next .next-sidebar-panel .sidebar-song-toolbar button.sidebar-icon {
   font-size:18px!important;padding:0;line-height:1!important;
 }
 body.pro-next .next-sidebar-panel .sidebar-compose-song textarea {min-height:128px;line-height:1.55!important;}
-body.pro-next .next-sidebar-panel .sidebar-compose-song .sidebar-compose-actions {justify-content:space-between;}
+body.pro-next .next-sidebar-panel .sidebar-compose-song .sidebar-compose-actions {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:start;}
 body.pro-next .next-sidebar-panel .sidebar-bible-toolbar {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(56px,auto);align-items:center;gap:6px;
 }
@@ -175,3 +175,35 @@ body.pro-next .next-sidebar-panel .sidebar-bible .asset-advanced {
 }
 
 body.axiom-workspace.pro-studio.operator-desk.pro-next .desk-playlists[hidden] {display:none!important;}
+
+
+/* Match the sidebar in both themes and give the checkbox a real touch target. */
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible #bible-results {
+  display:grid;gap:2px;margin:0;padding:0;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible #bible-results:empty {display:none;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next .next-sidebar-panel .sidebar-bible .verse {
+  display:grid;grid-template-columns:14px minmax(0,1fr);gap:7px;padding:5px 1px;margin:0;min-height:0;
+  color:var(--ink)!important;background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important;
+}
+body.pro-next .next-sidebar-panel .sidebar-bible .verse input[type=checkbox] {
+  width:14px;height:14px;min-width:14px;min-height:14px;padding:0;margin:2px 0 0;accent-color:var(--action,var(--accent));
+}
+body.pro-next .next-sidebar-panel .sidebar-bible .verse span {color:var(--ink)!important;}
+body.pro-next .next-sidebar-panel .sidebar-bible .verse strong {display:block;margin-block-end:3px;color:var(--ink)!important;}
+
+body.axiom-workspace.pro-studio.operator-desk.pro-next #next-settings-panel .sidebar-settings-group h3 {
+  margin:0!important;padding:0!important;color:var(--ink)!important;font:600 12px/1.35 var(--sidebar-font)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next #next-settings-panel .sidebar-settings-group :is(#next-focus,#desk-reset) {
+  width:100%!important;height:auto!important;min-height:32px!important;padding:5px 7px!important;text-align:left;white-space:nowrap;
+  border:1px solid var(--line)!important;border-radius:6px!important;background:transparent!important;color:var(--ink)!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next #next-settings-panel .pro-mode-control {
+  padding:0!important;margin:0!important;border:0!important;
+}
+body.axiom-workspace.pro-studio.operator-desk.pro-next[data-pro-mode=standalone] #next-settings-panel .workspace-picker {display:none!important;}
+body.axiom-workspace.pro-studio.operator-desk.pro-next #next-messages #account-submit {
+  color:var(--action-ink,#fff);background:var(--action);border:1px solid transparent;border-radius:6px;
+}
+body.pro-next .sidebar-inline-account:not(.sidebar-account-joining) #account-password-help {display:none;}
