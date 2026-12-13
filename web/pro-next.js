@@ -570,7 +570,7 @@ const templates=[
 ];
 function setSlideBackground(s,style){
   s.bg=style.bg;
-  if(s.design!=='scripture')delete s.design;
+  if(s.design!=='scripture'){if(style.design)s.design=style.design;else delete s.design;}
   delete s.motion;delete s.bgImage;delete s.bgFit;delete s.bgDim;
   if(style.motion)s.motion=style.motion;
   if(style.bgImage)Object.assign(s,{bgImage:style.bgImage,bgFit:style.bgFit||'cover',bgDim:style.bgDim??55});
@@ -583,6 +583,8 @@ function applyProp(preset){
     Object.assign(s,{fg:preset.fg,font:preset.font,fontFamily:preset.fontFamily,typographyScale:'concept'});
     if(preset.fontWeight!==undefined)s.fontWeight=preset.fontWeight;
     if(preset.lineHeight!==undefined)s.lineHeight=preset.lineHeight;
+    if(preset.align!==undefined)s.align=preset.align;
+    if(preset.letterSpacing!==undefined)s.letterSpacing=preset.letterSpacing;
   },isText);
 }
 for(const preset of templates){const b=button('','',()=>applyBackground(preset));b.removeAttribute('id');b.dataset.style=preset.id;b.ariaLabel=preset.name+' background';b.title=preset.name;swatches.append(b);}
@@ -596,10 +598,10 @@ libTabs.append(contentTab,backgroundTab,propTab);
 const assetCount=make('p','next-asset-target');assetCount.id='next-asset-target';assetCount.setAttribute('role','status');
 const templateLibrary=make('div','next-template-library');templateLibrary.id='next-template-library';
 const propsLibrary=make('div','next-template-library');propsLibrary.id='next-prop-library';
-function assetCard(name,hint,label,style,action){
+function assetCard(name,hint,label,style,action,sampleText=style.fontFamily?'Aa':''){
   const b=button('','',action);b.removeAttribute('id');b.className='next-template-card';b.ariaLabel=label;
   const sample=make('div','stage');
-  renderSlide(sample,{kind:'text',text:style.fontFamily?'Aa':'',...style});
+  renderSlide(sample,{kind:'text',text:sampleText,...style});
   b.append(sample,make('span','',name),make('small','',hint));return b;
 }
 // Extra library styles keep the compact inspector swatches and the existing workspace format.
@@ -618,6 +620,23 @@ propsLibrary.append(assetCard(quietCurrent.name,'Soft motion · DM Sans','Apply 
 for(const preset of AxiomMotion.styles){
   const style={motion:preset.id,bg:preset.bg};
   templateLibrary.append(assetCard(preset.name,'Motion','Apply '+preset.name+' motion background',style,()=>applyBackground(style)));
+}
+// Seasonal treatments leave the centre clear for lyrics; title Props add typography as well as artwork.
+const christmasBackgrounds=[
+  {name:'Evergreen candlelight',design:'christmas-evergreen',bg:'#102b24'},
+  {name:'Midnight star',design:'christmas-star',bg:'#101a31'},
+  {name:'Cranberry glow',design:'christmas-cranberry',bg:'#351721'}
+];
+for(const style of christmasBackgrounds){
+  templateLibrary.append(assetCard(style.name,'Christmas','Apply '+style.name+' background',style,()=>applyBackground(style)));
+}
+const titleProps=[
+  {name:'Foyer arch',design:'title-foyer',bg:'#192a28',fg:'#fff4dc',fontFamily:'Georgia',font:62,fontWeight:400,lineHeight:1.14,align:'center',letterSpacing:-1},
+  {name:'Double frame',design:'title-frame',bg:'#25223a',fg:'#f6edff',fontFamily:'Sora',font:54,fontWeight:600,lineHeight:1.16,align:'center',letterSpacing:-1},
+  {name:'Golden divider',design:'title-divider',bg:'#2d211a',fg:'#fff1dc',fontFamily:'Manrope',font:58,fontWeight:600,lineHeight:1.14,align:'center',letterSpacing:1}
+];
+for(const style of titleProps){
+  propsLibrary.append(assetCard(style.name,'Section title · '+style.fontFamily,'Apply '+style.name+' prop',style,()=>applyProp(style),'Worship'));
 }
 const photosLibrary=make('div','next-asset-photos');templateLibrary.append(photosLibrary);let photoSignature='';
 function paintAssetPhotos(){

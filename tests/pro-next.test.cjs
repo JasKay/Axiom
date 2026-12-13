@@ -365,6 +365,24 @@ test('canvas properties and Assets share the same independent cross-section sele
   $('next-prop-library').querySelector('[aria-label="Apply Quiet current prop"]').click();
   assert.deepEqual(JSON.parse(w.eval('JSON.stringify(AxiomNext.refs().map(r=>r.slide.motion))')),['ocean',null,'ocean']);
   assert.equal(w.eval('JSON.stringify(live)'),onAir);
+  const decoration=()=>JSON.parse(w.eval('JSON.stringify(AxiomNext.refs().map(r=>[r.slide.design??null,r.slide.font,r.slide.motion??null]))'));
+  $('next-library-backgrounds').click();
+  for(const [name,design] of [['Evergreen candlelight','christmas-evergreen'],['Midnight star','christmas-star'],['Cranberry glow','christmas-cranberry']]){
+   const card=$('next-template-library').querySelector('[aria-label="Apply '+name+' background"]');
+   assert.equal(card.querySelector('.stage').dataset.design,design);
+   card.click();
+   assert.deepEqual(decoration(),[[design,47,null],['dawn',20,null],[design,47,null]]);
+  }
+  $('next-library-props').click();
+  for(const [name,design,font] of [['Foyer arch','title-foyer',62],['Double frame','title-frame',54],['Golden divider','title-divider',58]]){
+   const card=$('next-prop-library').querySelector('[aria-label="Apply '+name+' prop"]');
+   assert.equal(card.querySelector('.stage').dataset.design,design);
+   assert.equal(card.querySelector('.slide-text').textContent,'Worship');
+   card.click();
+   assert.deepEqual(decoration(),[[design,font,null],['dawn',20,null],[design,font,null]]);
+  }
+  assert.equal($('preview').dataset.design,'title-divider');
+  assert.equal(w.eval('JSON.stringify(live)'),onAir);
   w.eval('State.validate(structuredClone(project))');
  }finally{close();}
 });

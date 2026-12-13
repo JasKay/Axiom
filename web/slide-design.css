@@ -72,3 +72,43 @@ body.axiom-workspace.pro-studio.operator-desk .stage[data-slide-layout=scripture
 .stage[data-scripture-theme=open-book] .scripture-reference{display:flex;align-items:center;justify-content:center;gap:.65em}
 .scripture-book-mark{display:inline-block;width:1.65em;height:1.65em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
 .stage[data-scripture-theme] .scripture-passage{text-align:inherit}
+
+/* Original, static artwork: a quiet centre and soft edges that hold up at projection scale. */
+.stage:is([data-design^=christmas-],[data-design^=title-])::before,
+.stage:is([data-design^=christmas-],[data-design^=title-])::after{content:'';position:absolute;z-index:0;pointer-events:none}
+.stage[data-design=christmas-evergreen]::before{
+  inset:0;background:radial-gradient(ellipse at 84% 108%,#af793f75,transparent 31%),radial-gradient(ellipse at 1% 81%,#4f765358,transparent 36%),linear-gradient(155deg,#224538,#0a1c17 60%,#122f29)
+}
+.stage[data-design=christmas-evergreen]::after{
+  inset:0;background:radial-gradient(ellipse at 87% 90%,#ffd68e 0 .24%,#f6b55e4d .65%,transparent 3%),radial-gradient(ellipse at 81% 94%,#f6d297bd 0 .2%,#f4aa4f42 .55%,transparent 2.4%),radial-gradient(ellipse at 92% 93%,#ffcf82b0 0 .15%,#f8b26355 .6%,transparent 2.6%)
+}
+.stage[data-design=christmas-star]::before{
+  inset:0;background:radial-gradient(ellipse at 83% 19%,#3c538588,transparent 32%),radial-gradient(ellipse at 6% 109%,#34498170,transparent 42%),linear-gradient(138deg,#151d34,#090f22 68%,#171d3a)
+}
+.stage[data-design=christmas-star]::after{
+  width:7%;aspect-ratio:1;top:10%;right:11%;background:linear-gradient(155deg,#fff1c4,#a49bde 90%);clip-path:polygon(50% 0,55% 42%,75% 25%,59% 45%,100% 50%,59% 55%,75% 75%,55% 60%,50% 100%,45% 60%,25% 75%,41% 55%,0 50%,41% 45%,25% 25%,45% 42%);opacity:.65
+}
+.stage[data-design=christmas-cranberry]::before{
+  inset:0;background:radial-gradient(ellipse at 4% 7%,#96454f75,transparent 38%),radial-gradient(ellipse at 100% 105%,#9b55354f,transparent 42%),linear-gradient(153deg,#42202c,#260f1b 61%,#3f1e28)
+}
+.stage[data-design=christmas-cranberry]::after{
+  width:59%;height:103%;left:-35%;top:-52%;border:1px solid #f0ac7765;border-radius:50%;box-shadow:0 0 0 9px #f0ac7720,0 0 0 17px #f0ac7718;transform:rotate(-22deg)
+}
+.stage[data-design=title-foyer]::before{
+  inset:0;background:radial-gradient(ellipse at 50% 95%,#52624880,transparent 68%),linear-gradient(123deg,#1b3231,#111e20)
+}
+.stage[data-design=title-foyer]::after{
+  width:68%;height:95%;left:16%;bottom:-19%;border:1px solid #d1b475a8;border-radius:50% 50% 0 0 / 66% 66% 0 0;box-shadow:0 0 0 .3cqw #1c312aaa,0 0 0 .45cqw #b9a07074
+}
+.stage[data-design=title-frame]::before{
+  inset:0;background:radial-gradient(ellipse at 92% 110%,#54558291,transparent 57%),linear-gradient(155deg,#353047,#19182a)
+}
+.stage[data-design=title-frame]::after{
+  inset:7% 6%;border:1px solid #bfadd3bf;outline:1px solid #d6c9e45b;outline-offset:.5cqw
+}
+.stage[data-design=title-divider]::before{
+  inset:0;background:radial-gradient(ellipse at 51% -19%,#785137ad,transparent 59%),linear-gradient(146deg,#31261d,#201813 64%,#3c291e)
+}
+.stage[data-design=title-divider]::after{
+  width:36%;height:9%;left:32%;top:75%;background:#d9b673;clip-path:polygon(0 49%,47% 49%,50% 10%,53% 49%,100% 49%,100% 51%,53% 51%,50% 90%,47% 51%,0 51%);opacity:.8
+}
