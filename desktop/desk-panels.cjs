@@ -29,6 +29,12 @@ module.exports = async function (app, page) {
       }
     }
   }
+  const runningOrder = page.locator('#next-running-panel');
+  async function showRunningOrder() {
+    if (!await runningOrder.isVisible()) await page.locator('#next-running-order').click();
+    await runningOrder.waitFor({ state: 'visible' });
+  }
+  await showRunningOrder();
   for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 900, height: 650 }]) {
     await app.evaluate(({ BrowserWindow }, value) =>
       BrowserWindow.getAllWindows()[0].setContentSize(value.width, value.height), size);
@@ -98,7 +104,9 @@ module.exports = async function (app, page) {
     await page.locator('#desk-theme').selectOption('dark');
     assert.equal(await page.locator('body').getAttribute('data-desk-theme'), 'dark');
     await page.locator('#desk-reset').click();
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close Settings', exact: true }).click();
+    await page.locator('#next-settings-panel').waitFor({ state: 'hidden' });
+    await showRunningOrder();
     await page.waitForTimeout(220);
     assertStableMonitors(await monitors(), before, 'Reset did not restore the monitor layout');
   }
