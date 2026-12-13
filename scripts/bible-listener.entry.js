@@ -8,6 +8,7 @@ env.backends.onnx.wasm.wasmPaths = new URL('./bible-speech/', import.meta.url).h
 // Immutable Apache-2.0 model weights: https://huggingface.co/onnx-community/whisper-tiny.en
 const model = 'onnx-community/whisper-tiny.en';
 const revision = '794207fec2761281fe63a23a94b7e9f53a4efbc1';
+env.remotePathTemplate = '{model}/resolve/' + revision + '/';
 let recognizer;
 self.onmessage = async ({ data }) => {
   try {
