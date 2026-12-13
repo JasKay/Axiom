@@ -23,6 +23,7 @@ function dialog(){
  modal.querySelector('#account-signup-mode').value=code||params.get('mode')==='join'||!!window.desktopShell||['pro','u'].includes(params.get('experience'))||['pro','u'].includes(AxiomWorkspaces.fromPath(location.pathname)?.audience)?'join':'create';
  if(code){modal.querySelector('#account-code').value=code;modal.querySelector('#account-code').readOnly=true;}
  modal.querySelector('#account-close').onclick=()=>modal.close();
+ modal.addEventListener('close',()=>{if(!modal.open)closeInlineSignIn(modal.parentElement);});
  modal.querySelector('#account-toggle').onclick=()=>{signup=!signup;drawAccount();};
  modal.querySelector('#account-signup-mode').onchange=()=>{invitationRequest++;invitation=null;drawAccount();};
  modal.querySelector('#account-code').onchange=()=>resolveInvitation();
@@ -58,6 +59,7 @@ function drawAccount(){
  d.querySelector('#account-password').autocomplete=signup?'new-password':'current-password';
  d.querySelector('#account-submit').textContent=signup?(joining?'Create account & join church':'Create church & account'):'Log in to your workspace';
  d.querySelector('#account-toggle').textContent=signup?'Already have an account? Sign in':'New to Axiom? Register or join your church';
+ if(d.classList.contains('sidebar-inline-account'))d.querySelector('#account-title').textContent=signup?'Join church':'Sign in';
  d.querySelector('#account-error').textContent='';
 }
 async function resolveInvitation(){
@@ -68,10 +70,24 @@ async function resolveInvitation(){
  try{const data=await accountRequest('invitation',{code});if(current!==invitationRequest)return null;const expected=AxiomWorkspaces.fromPath(location.pathname)?.audience;if(expected&&data.audience!==expected)throw Error('This code belongs to '+data.workspaceName+'. Open the original invitation link.');invitation={...data,code:normalized};drawAccount();return invitation;}
  catch(error){if(current===invitationRequest){invitation=null;drawAccount();dialog().querySelector('#account-error').textContent=error.message;}return null;}
 }
-async function signIn(create=false){signup=create;drawAccount();dialog().showModal();if(dialog().querySelector('#account-code').value)await resolveInvitation();}
+function closeInlineSignIn(host){
+ if(!host?.classList.contains('sidebar-message-auth')||modal?.parentElement!==host)return;
+ modal.classList.remove('sidebar-inline-account');modal.querySelector('#account-password').value='';
+ document.body.append(modal);if(modal.open)modal.close();host.hidden=true;host.dispatchEvent(new Event('axiom-inline-account-change'));
+}
+async function signIn(create=false,{host}={}){
+ signup=create;drawAccount();const account=dialog();
+ if(host){
+  if(account.open)account.close();
+  host.append(account);host.hidden=false;account.classList.add('sidebar-inline-account');
+  account.querySelector('#account-title').textContent=create?'Join church':'Sign in';
+  account.show();host.dispatchEvent(new Event('axiom-inline-account-change'));account.querySelector('#account-username').focus();
+ }else{closeInlineSignIn(account.parentElement);if(!account.open)account.showModal();}
+ if(account.querySelector('#account-code').value)await resolveInvitation();
+}
 function accountMenu(user){const d=document.createElement('dialog');d.setAttribute('aria-labelledby','profile-title');d.innerHTML='<div class="tour-header"><h2 id="profile-title">Your account</h2><button class="icon-btn" aria-label="Close profile">×</button></div><p id="profile-name"></p><form id="change-password-form"><label>Current password<input type="password" id="old-password" autocomplete="current-password" required></label><label>New password<input type="password" id="new-password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button class="button dark small" type="submit">Change password</button><p id="password-result" role="status"></p></form><hr><button id="sign-out" class="button light small">Sign out</button>';document.body.append(d);d.querySelector('#profile-name').textContent=user.name+' · @'+user.username;d.querySelector('.icon-btn').onclick=()=>{d.close();d.remove();};d.querySelector('#sign-out').onclick=async()=>{await accountRequest('sign-out',{});if(window.desktopShell){localStorage.removeItem('axiom-desktop-team');location.href='index.html';}else location.href='workspace.html';};d.querySelector('#change-password-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{await accountRequest('change-password',{currentPassword:d.querySelector('#old-password').value,newPassword:d.querySelector('#new-password').value,revokeOtherSessions:true});d.querySelector('#change-password-form').reset();d.querySelector('#password-result').textContent='Password changed. Other sessions have been signed out.';}catch(e){d.querySelector('#password-result').textContent=e.message;}finally{button.disabled=false;}};window.dispatchEvent(new CustomEvent('axiom-account-open',{detail:{dialog:d}}));d.showModal();}
 const responseSnapshots=new Map();
 async function request(action,{church,method='GET',body,signal}={}){const auth=await load(),token=await auth.session?.getToken();if(!token)throw Error('Sign in to continue');const cacheKey=method==='GET'&&action==='workspace'&&auth.user?.id?auth.user.id+':'+(church||''):null,previous=cacheKey&&responseSnapshots.get(cacheKey);const params=new URLSearchParams({action});if(church)params.set('church',church);const r=await fetch('/api/workspace?'+params,{method,headers:{Authorization:'Bearer '+token,...(previous?{'If-None-Match':previous.etag}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,signal:signal||AbortSignal.timeout(30000),cache:'no-store'});if(r.status===304&&previous)return structuredClone(previous.data);const data=await r.json();if(!r.ok){if(r.status===401){cached=null;responseSnapshots.clear();}throw Object.assign(Error(data.error||'Request failed'),{status:r.status});}if(cacheKey&&r.headers.get('ETag')){responseSnapshots.delete(cacheKey);responseSnapshots.set(cacheKey,{etag:r.headers.get('ETag'),data:structuredClone(data)});while(responseSnapshots.size>4)responseSnapshots.delete(responseSnapshots.keys().next().value);}return data;}
 async function watch(church,onChange,signal){let tick=0;const fallback=setInterval(()=>{if(!signal.aborted&&navigator.onLine!==false)onChange({revision:null,refresh:++tick});},10000);signal.addEventListener('abort',()=>clearInterval(fallback),{once:true});while(!signal.aborted){try{const auth=await load(),token=await auth.session?.getToken();if(!token)return;const r=await fetch('/api/workspace?'+new URLSearchParams({action:'events',church}),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.any([signal,AbortSignal.timeout(35000)]),cache:'no-store'});if(!r.ok)throw Error('Live connection interrupted');const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(!signal.aborted){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let index;while((index=buffer.indexOf('\n\n'))>=0){const event=buffer.slice(0,index);buffer=buffer.slice(index+2);if(event.startsWith('data: '))onChange(JSON.parse(event.slice(6)));}}}catch(e){if(signal.aborted)return;}await new Promise(resolve=>setTimeout(resolve,3000));}}
-window.AxiomCloud={configuration,load,request,signIn,watch};
+window.AxiomCloud={configuration,load,request,signIn,closeInlineSignIn,watch};
 })();

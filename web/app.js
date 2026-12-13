@@ -23,26 +23,20 @@ function addNamedSection(title,target){
  if(project.library.length>=3000)throw Error('The content library is full.');
  mutate(()=>{
   const header={id:State.uid(),title,sectionHeader:true,slides:[]};
-  const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId:target.entryId});
+  const entryId=AxiomPresentations.runningSectionEnd(dest,project.library,target.entryId);
+  const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId});
   project.library.push(header);selectedEntry=attached.id;page=0;view='service';
  });
 }
 async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(options.target){const dest=service();if(dest.id!==options.target.serviceId||dest.activeDeckId!==options.target.deckId||dest.archived)throw Error('The presentation changed. Open the destination and try again.');const anchor=options.target.entryId&&AxiomPresentations.entries(dest).find(e=>e.id===options.target.entryId);
  if(options.target.entryId&&!anchor)throw Error('The insertion point moved. Choose a new position.');
  if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');
- const anchorItem=anchor&&project.library.find(i=>i.id===anchor.itemId);
  let result;mutate(()=>{
   const fresh={id:State.uid(),title,...(options.lyrics?{contentType:'lyrics'}:{}),slides:slides.map(s=>({...s,id:s.id||State.uid()}))};
-  if(anchorItem?.sectionHeader&&!anchorItem.slides.length){
-   const placed=AxiomDeskContent.insertSlides(project,dest.id,dest.activeDeckId,anchor.id,fresh.slides,State.uid);
-   if(options.lyrics&&!options.keepSongSource)project.library.push(fresh);
-   selectedEntry=placed.entryId;page=0;
-   result={itemId:item().id,entryId:placed.entryId};
-  }else{
-   const attached=AxiomPresentations.attach(dest,fresh.id,State.uid,dest.activeDeckId,{entryId:anchor?.id});
-   project.library.push(fresh);selectedEntry=attached.id;page=0;
-   result={itemId:fresh.id,entryId:attached.id};
-  }
+  // Keep the section heading separate from its named song, scripture or media item.
+  const attached=AxiomPresentations.attach(dest,fresh.id,State.uid,dest.activeDeckId,{entryId:anchor?.id});
+  project.library.push(fresh);selectedEntry=attached.id;page=0;
+  result={itemId:fresh.id,entryId:attached.id};
   view='service';
  });return result;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
 function openAsset(name){const dialog=$(name+'-dialog');if(!dialog.open)dialog.showModal();window.dispatchEvent(new CustomEvent('axiom-asset-open',{detail:name}));if(name==='bible')$('bible-query').focus();}
@@ -211,12 +205,20 @@ function drawTranslation(){
  const free=document.createElement('optgroup'),church=document.createElement('optgroup'),own=document.createElement('optgroup');free.label='Standalone · included';church.label='Church workspace · additional editions';own.label='Imported · on this device';
  for(const edition of AxiomBibles.editions){if(!imported.has(edition.id)&&!AxiomBibles.available(edition.id))continue;const option=new Option(edition.id+' · '+edition.name,edition.id);option.disabled=!imported.has(edition.id)&&!AxiomBibles.available(edition.id);(edition.shared?church:free).append(option);}
  for(const bible of imports){const key=bible.translation.toUpperCase();if(AxiomBibles.editions.some(e=>e.id===key)||[...own.children].some(o=>o.value===key))continue;own.append(new Option(bible.translation+' · Imported',key));}
- for(const id of ['NIV','NLT','TLB'])if(!imports.some(b=>b.translation.toUpperCase()===id))own.append(new Option(id+' · Connection or import needed',id));select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));select.value=previous;
+ if($('next-bible-panel')){
+  const compact=[...free.children,...church.children,...own.children];
+  for(const option of compact){option.label=option.value;option.title=option.textContent;}
+  select.replaceChildren(...compact);
+ }else{
+  for(const id of ['NIV','NLT','TLB'])if(!imports.some(b=>b.translation.toUpperCase()===id))own.append(new Option(id+' · Connection or import needed',id));
+  select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));
+ }
+ select.value=previous;
  if(!select.value||select.selectedOptions[0]?.disabled){select.value='KJV';found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;}
  const local=localBible(),version=select.value,edition=AxiomBibles.editions.find(e=>e.id===version);
  $('translation-status').textContent=local||edition?.offline?'Available offline':'Online lookup';
  $('bible-status').textContent=local?'Imported Bible · saved on this device':edition?.offline?'Included on this device. Search a passage or words from a verse.':version==='KJV'?'KJV needs internet or an authorized import. WEB is included offline.':version+' needs a licensed connection or an authorized Bible JSON import.';
- $('bible-hint').textContent=AxiomBibles.connected()?'8 offline editions included in your church workspace.':'Standalone includes KJV and offline WEB. Connect your church for 7 more offline editions.';
+ $('bible-hint').textContent='';
 }
 $('bible-version').onchange=()=>{bibleSearchRevision++;found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;$('search-bible').disabled=false;$('search-bible').textContent='Search';drawTranslation();};
 $('import-bible').onclick=()=>run(async()=>{const [f]=await pick('.json');if(!f)return;if(f.size>15e6)throw Error('Bible JSON must be below 15 MB');const data=Model.validateBible(JSON.parse(await f.text()));mutate(()=>{project.bibles=[...(project.bibles||[]).filter(b=>b.translation.toUpperCase()!==data.translation.toUpperCase()),data];project.bible=data;});$('bible-version').value=data.translation.toUpperCase();$('bible-version').onchange();notice('Translation saved for offline use.');});
@@ -234,7 +236,7 @@ $('search-bible').onclick=()=>run(async()=>{
   for(const [index,v]of found.entries()){const row=document.createElement('label');row.className='verse';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.index=index;const text=document.createElement('span');const ref=document.createElement('strong');ref.textContent=v.reference||`${v.book} ${v.chapter}:${v.verse}`;text.append(ref,document.createTextNode('  '+v.text));if(window.AxiomScriptureDesk&&$('next-bible-panel')){const result=document.createElement('div');result.className='sidebar-verse';const liveButton=document.createElement('button');liveButton.type='button';liveButton.textContent='Go Live';liveButton.ariaLabel='Go Live '+ref.textContent;liveButton.disabled=!foundCanPresent;liveButton.onclick=()=>AxiomScriptureDesk.presentVerse(index);row.append(check,text);result.append(row,liveButton);$('bible-results').append(result);}else{if(window.AxiomScriptureDesk){text.tabIndex=0;text.setAttribute('role','button');text.setAttribute('aria-label','Go Live '+ref.textContent);text.onclick=()=>AxiomScriptureDesk.presentVerse(index);text.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();AxiomScriptureDesk.presentVerse(index);}};}row.append(check,text);$('bible-results').append(row);}}
   $('add-bible').disabled=!found.length||!foundCanPresent;
   if(!found.length)notice('No matching passage. Try a full book name and reference.');
-  if(!foundCanPresent)$('bible-hint').textContent='Licensed search preview. Presentation and offline permissions must be configured before adding slides.';
+  if(!foundCanPresent)$('bible-hint').textContent='This translation is available for search only.';
   if(result.fumsToken)AxiomBibles.track(result.fumsToken);
  }finally{if(stamp===bibleSearchRevision){$('search-bible').disabled=false;$('search-bible').textContent='Search';}}
 });

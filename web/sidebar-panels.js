@@ -5,14 +5,15 @@ const el=(tag,className,text)=>{const n=document.createElement(tag);if(className
 const button=(text,action,id)=>{const n=el('button','next-button',text);n.type='button';n.onclick=action;if(id)n.id=id;return n;};
 const field=(label,input)=>{const node=el('label','sidebar-field',label);node.append(input);return node;};
 const target=editorInsertTarget;
-function create({open,close,head,team,settings,quick}){
+function create({open,close,head,team,settings}){
  const songs=el('section','sidebar-tool');songs.id='next-songs-dialog';
  const songsBody=el('div','sidebar-body sidebar-songs'),search=el('input');search.type='search';search.placeholder='Find a song';search.ariaLabel='Search songs';
- const newSong=button('New song',()=>{open('add');selectForm('song');});newSong.classList.add('primary');
+ const songToolbar=el('div','sidebar-song-toolbar'),newSong=button('+',()=>showSongComposer(),'next-new-song');
+ newSong.classList.add('sidebar-icon');newSong.title=newSong.ariaLabel='Add new song';
  const songList=el('div','sidebar-song-list'),songEmpty=el('p','sidebar-empty');
- const manage=el('details','sidebar-song-manager'),playlists=el('summary','','Manage playlists');
- manage.append(playlists,document.querySelector('.desk-playlists'));
- songsBody.append(search,newSong,songList,manage);songs.append(head('Songs','next-songs-close'),songsBody);
+ const oldPlaylists=document.querySelector('.desk-playlists');if(oldPlaylists)oldPlaylists.hidden=true;
+ const songsHead=head('Songs','next-songs-close'),songsTitle=songsHead.querySelector('h2');
+ songToolbar.append(search,newSong);songsBody.append(songToolbar,songList);songs.append(songsHead,songsBody);
  function addSong(id){return run(async()=>{
   const content=project.library.find(i=>i.id===id);if(!content)return notice('This song is no longer available.');
   if(!content.slides.some(s=>s.text?.trim()))return notice('This song has no lyrics yet.');
@@ -40,42 +41,85 @@ function create({open,close,head,team,settings,quick}){
 
  const bible=el('section','sidebar-tool'),bibleBody=el('div','sidebar-body sidebar-bible');
  bible.id='next-bible-panel';bible.append(head('Bible'),bibleBody);bibleBody.append(get('bible-view'));
- const bibleSearch=bible.querySelector('#bible-query');bibleSearch.placeholder='John 3:16 or keywords';
+ const bibleSearch=bible.querySelector('#bible-query'),version=bible.querySelector('#bible-version'),bibleFind=bible.querySelector('#search-bible');
+ bibleSearch.placeholder='Search Scripture';bibleSearch.title='Search by reference or keyword';
+ const bibleToolbar=el('div','sidebar-bible-toolbar'),searchGroup=el('div','sidebar-bible-search');
+ const glass=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(glass.namespaceURI,'path');
+ glass.setAttribute('viewBox','0 0 24 24');glass.setAttribute('aria-hidden','true');path.setAttribute('d','M16 16l4 4m-2.5-9a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0');glass.append(path);
+ bibleFind.classList.remove('primary');bibleFind.setAttribute('aria-label','Search');bibleFind.title='Search';
+ const legacySearch=bibleSearch.parentElement,legacyTranslation=version.closest('.translation-strip');
+ legacySearch.before(bibleToolbar);searchGroup.append(bibleSearch,bibleFind,glass);bibleToolbar.append(searchGroup,version);
+ version.setAttribute('aria-label','Translation');legacySearch.remove();legacyTranslation.hidden=true;
+ const hideBibleAdd=()=>{bibleAdd.hidden=bibleAdd.disabled;};
  const bibleAdd=bible.querySelector('#add-bible');bibleAdd.textContent='Add to presentation';bibleAdd.onclick=addBiblePassage;
  const extra=bible.querySelector('.asset-advanced');extra.querySelector('summary').textContent='Import translation';
- const quickActions=el('details','sidebar-bible-shortcuts');
- quickActions.append(el('summary','','Shortcuts'),button('Quick Scripture',()=>quick(false),'next-quick-scripture'),button('History',()=>quick(true),'next-scripture-history'));
- bibleBody.append(quickActions);
+ hideBibleAdd();new MutationObserver(hideBibleAdd).observe(bibleAdd,{attributes:true,attributeFilter:['disabled']});
 
  const messages=el('section','sidebar-tool');messages.id='next-messages';
- const messageHead=head('Messages','next-close-messages'),messageBody=el('div','sidebar-body sidebar-messages'),connect=button('Connect church',()=>run(()=>window.AxiomProMode?.setMode('connected')),'next-connect-church');
- connect.classList.add('primary');const prompt=el('div','sidebar-empty');prompt.append(connect);
+ const messageHead=head('Messages','next-close-messages'),messageBody=el('div','sidebar-body sidebar-messages');
+ const prompt=el('div','sidebar-message-empty'),authHost=el('div','sidebar-message-auth'),connectStatus=el('p','sidebar-form-error');
+ const connect=button('Connect church',async()=>{
+  connectStatus.textContent='';connect.disabled=true;
+  try{await window.AxiomProMode.setMode('connected',{signInHost:authHost});}
+  catch(error){connectStatus.textContent=error.message;}
+  finally{connect.disabled=false;}
+ },'next-connect-church');
+ connect.classList.add('primary');
+ connectStatus.setAttribute('role','status');authHost.hidden=true;prompt.append(connect,connectStatus);
  const unread=get('pro-unread');messageHead.lastElementChild.before(unread);team.querySelector('.navigator-heading').hidden=true;
- messageBody.append(prompt,team);messages.append(messageHead,messageBody);
+ messageBody.append(prompt,authHost,team);messages.append(messageHead,messageBody);
+ authHost.addEventListener('axiom-inline-account-change',syncMessages);
+ function closeMessagesConnect(){window.AxiomCloud?.closeInlineSignIn(authHost);connectStatus.textContent='';}
  function syncMessages(){
   const context=window.AxiomProContext,linked=!!context?.church&&window.AxiomProMode?.mode!=='standalone';
-  team.hidden=!linked;prompt.hidden=linked;unread.hidden=!linked;
+  team.hidden=!linked;prompt.hidden=linked||!authHost.hidden;unread.hidden=!linked;
  }
 
  const preferences=el('section','sidebar-tool desk-settings'),prefsBody=el('div','sidebar-body sidebar-settings');
  preferences.id='next-settings-panel';preferences.append(head('Settings'),prefsBody);
- prefsBody.append(...[...settings.children].filter(n=>!n.matches('.asset-dialog-header')));
+ for(const [title,nodes] of [
+  ['Appearance',[settings.querySelector('#desk-theme').closest('label')]],
+  ['Workspace',[settings.querySelector('.next-settings-actions')]],
+  ['Church & account',[get('desk-account')]],
+  ['Updates',[get('desk-updates')]]
+ ]){
+  const group=el('section','sidebar-settings-group'),heading=el('h3','',title);
+  if(title==='Appearance'){
+   nodes[0].firstChild.nodeValue='Theme';
+   const select=nodes[0].querySelector('select');select.options[0].text='Dark';select.options[1].text='Light';
+   nodes[0].classList.add('sidebar-settings-theme');
+  }
+  const workspaceLabel=nodes[0].querySelector?.('.workspace-picker label');if(workspaceLabel)workspaceLabel.textContent='Church';
+  group.append(heading,...nodes);prefsBody.append(group);
+ }
  settings.showModal=()=>open('settings');settings.close=()=>close(true);
 
  const add=el('section','sidebar-tool');add.id='next-add-panel';
  const addBody=el('div','sidebar-body sidebar-add'),menu=el('div','sidebar-add-menu'),addForm=el('form','sidebar-compose'),buttons=el('div','sidebar-compose-actions');
- const caption=el('p','sidebar-empty'),title=el('input'),content=el('textarea'),error=el('p','sidebar-form-error'),count=el('small','sidebar-empty'),submit=button('Add to presentation',()=>{}),back=button('Back',()=>editorId?open('songs'):selectForm(null));
+ const caption=el('p','sidebar-empty'),title=el('input'),content=el('textarea'),error=el('p','sidebar-form-error'),count=el('small','sidebar-empty'),submit=button('Add to presentation',()=>{}),back=button('Back',()=>songsOwnComposer?closeSongComposer():selectForm(null));
  title.maxLength=120;content.required=true;content.maxLength=20000;content.rows=7;submit.type='submit';submit.classList.add('primary');error.setAttribute('role','alert');error.hidden=true;
- const titleField=field('Title',title),contentField=field('Text',content);count.setAttribute('role','status');buttons.append(back,submit);addForm.append(caption,titleField,contentField,count,error,buttons);
+ const titleField=field('Title',title),contentField=field('Text',content);count.setAttribute('role','status');buttons.append(back,submit);addForm.append(titleField,contentField,caption,count,error,buttons);
  const media=el('div','sidebar-add-menu sidebar-media');const status=el('p','sidebar-empty');status.setAttribute('role','status');
  media.append(el('p','sidebar-empty','Add a file from this device.'),button('Images',()=>doImport('image'),'next-add-images'),button('Videos',()=>doImport('video'),'next-add-videos'),button('PDF or PowerPoint',()=>doImport('document'),'next-add-document'),button('Back',()=>selectForm(null)),status);
  if(window.AxiomCamera)media.insertBefore(button('Live camera',()=>window.AxiomCamera.open(),'next-add-camera'),status.previousElementSibling);
- let kind=null,destination=null,importing=false,editorId=null;
+ let kind=null,destination=null,importing=false,editorId=null,songsOwnComposer=false;
+ function closeSongComposer(focus=true){
+  songsOwnComposer=false;songsTitle.textContent='Songs';songToolbar.hidden=songList.hidden=false;
+  addBody.insertBefore(addForm,media);selectForm(null);
+  if(focus)newSong.focus();
+ }
+ function showSongComposer(song=null){
+  songsOwnComposer=true;songsTitle.textContent=song?'Edit song':'New song';
+  songToolbar.hidden=songList.hidden=true;songsBody.append(addForm);
+  selectForm('song');
+  if(song){editorId=song.id;title.value=song.title;content.value=song.slides.map(s=>s.text||'').join('\n\n');submit.textContent='Save lyrics';paintCount();}
+ }
  function selectForm(next){
   kind=next;editorId=null;menu.hidden=!!kind;addForm.hidden=kind!=='text'&&kind!=='song';media.hidden=kind!=='media';
   if(kind==='text'||kind==='song'){
    const lyrics=kind==='song';destination=target();const deck=service().decks.find(d=>d.id===destination.deckId);
-   caption.textContent=lyrics?'Leave a blank line between verses.':'Blank lines separate paragraphs.';
+   addForm.classList.toggle('sidebar-compose-song',lyrics);
+   caption.textContent=lyrics?'Separate verses with a blank line.':'Blank lines separate paragraphs.';
    titleField.firstChild.nodeValue=lyrics?'Song title':'Title (optional)';title.required=lyrics;
    title.placeholder=lyrics?'e.g. Amazing Grace':deck?.name||'Text slide';
    contentField.firstChild.nodeValue=lyrics?'Lyrics':'Text';content.placeholder=lyrics?'Paste or type lyrics…':'Type or paste text…';
@@ -88,8 +132,7 @@ function create({open,close,head,team,settings,quick}){
  content.addEventListener('input',paintCount);
  function editSong(id){
   const song=project.library.find(i=>i.id===id);if(!song)return;
-  open('add');selectForm('song');editorId=id;title.value=song.title;
-  content.value=song.slides.map(s=>s.text||'').join('\n\n');submit.textContent='Save lyrics';paintCount();
+  showSongComposer(song);
  }
  async function doImport(type){
   if(importing)return;importing=true;const options={target:target(),onProgress:(_,message)=>status.textContent=message};
@@ -120,13 +163,14 @@ function create({open,close,head,team,settings,quick}){
      editable.title=name;editable.contentType='lyrics';
      editable.slides=slides.map((s,i)=>({...s,...editable.slides[i],id:editable.slides[i]?.id||s.id,text:s.text,title:s.title}));
     });
-    open('songs');window.AxiomPremium?.feedback('Lyrics saved','Your song is ready to reuse');return;
+    closeSongComposer();paintSongs();window.AxiomPremium?.feedback('Lyrics saved','Your song is ready to reuse');return;
    }
-   await addItem(name||'Text slide',slides,{target:dest,lyrics});selectForm(null);get(lyrics?'next-add-song':'desk-add-text').focus();
+   await addItem(name||'Text slide',slides,{target:dest,lyrics});
+   if(songsOwnComposer){closeSongComposer();paintSongs();}else{selectForm(null);get(lyrics?'next-add-song':'desk-add-text').focus();}
    window.AxiomPremium?.feedback(lyrics?'Song added':'Text added','Added to the current presentation');
   }catch(e){error.textContent=e.message||'Could not add the slide.';error.hidden=false;}
  };
- return {songs,bible,messages,settings:preferences,add,paintSongs,syncMessages,resetAdd:()=>selectForm(null),showAdd:selectForm};
+ return {songs,bible,messages,settings:preferences,add,paintSongs,syncMessages,closeMessagesConnect,resetAdd:()=>songsOwnComposer?closeSongComposer(false):selectForm(null),showAdd:selectForm};
 }
 window.AxiomSidebarPanels={create};
 })();
