@@ -1,6 +1,8 @@
-/* Free browser beta. Audio is handled by the browser speech provider; transcripts are memory-only. */
+/* Desktop processes speech locally; web uses its browser speech provider. Transcripts are memory-only. */
 (()=>{
- const el=id=>document.getElementById(id),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const el=id=>document.getElementById(id),desktop=!!window.desktopShell,Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const local=window.AxiomLocalBibleListener;
+ const supported=desktop?!!local:!!Speech;
  const start=el('sermon-start'),status=el('sermon-status'),transcript=el('sermon-transcript'),results=el('sermon-results');
  let recognition=null,active=false,deadline,tick,restart,epoch=0,heard='',failures=0;
  const seen=new Set(),cache=new Map();
@@ -30,11 +32,18 @@
   el('sermon-empty').hidden=!!results.children.length;
  }
  function begin(){
-  if(active){stop();return;}if(!Speech){say('Live listening is unavailable in this browser. Type or paste a phrase below.');return;}
-  active=true;heard='';failures=0;const stamp=++epoch;let remaining=15*60;
+  if(active){stop();return;}if(desktop&&local&&!localStorage.getItem('axiom-local-bible-download')){if(!window.confirm('Set up free offline speech recognition? Axiom downloads the speech model on first use (about 42 MB). Microphone audio is processed on this device and is not uploaded.'))return;localStorage.setItem('axiom-local-bible-download','yes');}if(!supported){say('Live listening is unavailable in this browser. Type or paste a phrase below.');return;}
+  active=true;heard='';failures=0;seen.clear();const stamp=++epoch;let remaining=15*60;
   start.textContent='Stop listening';start.setAttribute('aria-pressed','true');say('Connecting to microphone…');
   deadline=setTimeout(()=>stop('15-minute beta session complete. Start again when ready.'),remaining*1000);
   const showTime=()=>el('sermon-session').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' left';showTime();tick=setInterval(()=>{remaining--;showTime();},1000);
+  if(desktop&&local){
+   try{recognition=local.start({status:say,error:stop,transcript:part=>{
+    if(!active||stamp!==epoch)return;
+    heard=(heard+' '+part).trim().slice(-1400);transcript.textContent=heard;suggest(heard.slice(-600));
+   }});}catch{stop('Offline speech could not start. Try again, or search by verse.');}
+   return;
+  }
   function listen(){if(!active||stamp!==epoch)return;const rec=new Speech();recognition=rec;rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;
    rec.onstart=()=>{if(active&&stamp===epoch)say('Listening · English');};
    rec.onresult=event=>{if(!active||stamp!==epoch)return;failures=0;let interim='';for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal){heard=(heard+' '+part).trim().slice(-1400);suggest(heard.slice(-600));}else interim+=part;}transcript.textContent=(heard+' '+interim).trim()||'Waiting for speech…';};
@@ -50,5 +59,5 @@
  window.addEventListener('pagehide',()=>stop());
  // Listening continues while the operator browses the presentation and Bible.
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop('Listening paused while Axiom is in the background.');});
- if(!Speech){start.disabled=true;say('Type a phrase below. Live listening is unavailable in this browser.');}
+ if(!supported){start.disabled=true;say('Audio listening is unavailable on this device. Search by verse instead.');}
 })();

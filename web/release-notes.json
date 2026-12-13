@@ -1,8 +1,8 @@
 {
-  "version": "0.4.46",
+  "version": "0.4.47",
   "highlights": [
-    "Running Order has named sections and indented cues",
-    "Cleaner Songs, Bible, Settings and inline church sign-in",
-    "Consistent slide formatting and clearer side panels"
+    "Collapsible Running Order with headings and subheadings",
+    "Cleaner text, song, and media preparation",
+    "Bible themes, standalone listening, and Christmas and section-title presets"
   ]
 }
