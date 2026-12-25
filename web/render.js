@@ -4,6 +4,7 @@ const slideTextObserver=typeof ResizeObserver==='function'?new ResizeObserver(en
  for(const {target} of entries){if(target.isConnected)window.AxiomFitDeskText(target);else slideTextObserver.unobserve(target);}
 }):null;
 window.AxiomFitDeskText=container=>{
+ if(!container)return;
  const el=container.querySelector('.slide-text');
  const width=container.clientWidth,height=container.clientHeight;
  if(!el||!width||!height)return;
@@ -106,11 +107,12 @@ window.renderSlide=function(container,slide,black=false,output=false,clearText=f
   // Observe and refit as the frame or loaded fonts change, too.
   if(el.dataset.textLayout||slide.design==='scripture')window.AxiomFitDeskText(container);
   slideTextObserver?.observe(container);
- }else if(container.closest('.desk-canvas')){
-  // The same authored slide must refit when its thumbnail changes density.
-  slideTextObserver?.observe(container);
  }
- const refit=()=>{if(el.isConnected)window.AxiomFitDeskText(container);};
+ const refit=()=>{if(el.isConnected){window.AxiomFitDeskText(container);
+  // Thumbnail frames are built detached and inserted into the canvas later.
+  // Observe only after insertion so a density change always refits them.
+  if(container.closest('.desk-canvas'))slideTextObserver?.observe(container);
+ }};
  requestAnimationFrame(refit);
  if(document.fonts?.status==='loading'&&(el.dataset.textLayout==='lyrics'||slide.design==='scripture'))document.fonts.ready.then(refit);
 };

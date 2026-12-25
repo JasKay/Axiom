@@ -25,12 +25,18 @@ const work=make('div','next-edit-canvas');work.id='next-edit-canvas';canvas.befo
 const sequence=make('div','next-sequence next-page-actions'),selection=make('span','next-selection-count');selection.id='next-selection-count';selection.setAttribute('aria-live','polite');const select=button('Select pages','next-select',()=>{if(prefs.mode!=='prepare')return;const active=currentRef(refs());selecting=!selecting&&!picked;picked=selecting?new Set(active?[active.key]:[]):null;anchor=selecting?(active?.key||null):null;decorateSelection();conceptSync();}),movePages=button('Move to…','next-move-pages',()=>openPageMove()),del=button('Delete','next-delete',()=>removeSelected()),undo=button('Undo','next-undo',()=>historyStep(false)),thumb=make('input');thumb.id='next-slides-per-row';thumb.type='range';thumb.min=1;thumb.max=5;thumb.step=1;thumb.value=prefs.gridColumns||4;thumb.ariaLabel='Slides per row';
 const thumbLabel=make('label','next-grid-density','Slides per row'),gridDensityValue=make('output');gridDensityValue.setAttribute('for',thumb.id);thumbLabel.append(thumb,gridDensityValue);
 thumb.oninput=()=>{prefs.gridColumns=Number(thumb.value);const layout=get('presentation-layout');if(layout.value!=='thumbnails'){layout.value='thumbnails';layout.dispatchEvent(new Event('change',{bubbles:true}));}paintGridDensity();persist();};
+let fitGridFrame=0;
+function refitGrid(){
+ cancelAnimationFrame(fitGridFrame);fitGridFrame=requestAnimationFrame(()=>{
+  for(const stage of canvas.querySelectorAll('.stage'))window.AxiomFitDeskText?.(stage);
+ });
+}
 function paintGridDensity(){
   const active=document.body.dataset.nextView==='grid';thumbLabel.hidden=!active;if(!active)return;
   const sideClosed=Number(!!prefs.rightCollapsed)+Number(document.body.classList.contains('next-sidebar-collapsed'));
   const available=canvas.clientWidth?Math.floor((canvas.clientWidth-18)/87):5+sideClosed;
   const max=Math.max(1,Math.min(5+sideClosed,available)),count=Math.max(1,Math.min(max,Number(prefs.gridColumns)||4));
-  thumb.max=max;thumb.value=count;gridDensityValue.textContent=String(count);canvas.style.setProperty('--next-grid-columns',String(count));
+  thumb.max=max;thumb.value=count;gridDensityValue.textContent=String(count);canvas.style.setProperty('--next-grid-columns',String(count));refitGrid();
 }
 if(window.ResizeObserver)new ResizeObserver(paintGridDensity).observe(canvas);
 const sectionActions=make('details','next-section-actions'),sectionLabel=make('summary','','Section'),sectionMenu=make('div','next-section-menu');sectionActions.append(sectionLabel,sectionMenu);for(const id of ['duplicate-item','move-item','remove-item'])sectionMenu.append(get(id));sectionMenu.addEventListener('click',e=>{if(e.target.closest('button'))sectionActions.open=false;});sequence.id='next-page-actions';sequence.hidden=true;sequence.setAttribute('role','group');sequence.setAttribute('aria-label','Slide actions');
