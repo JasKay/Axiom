@@ -17,32 +17,28 @@ function editorInsertTarget(){
  const dest=service(), entry=AxiomPresentations.entries(dest).find(e=>e.id===selectedEntry);
  return {serviceId:dest.id,deckId:dest.activeDeckId,entryId:entry?.id};
 }
-function addNamedSection(title,target){
+function addNamedSection(title,target,level=1){
  const dest=service();
- if(dest.id!==target.serviceId||dest.activeDeckId!==target.deckId||dest.archived)throw Error('The presentation changed. Reopen Add section.');
- if(project.library.length>=3000)throw Error('The content library is full.');
+ if(dest.id!==target.serviceId||dest.activeDeckId!==target.deckId||dest.archived)throw Error('The presentation changed. Reopen Running Order.');
+ if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');
+ const group=level===2&&AxiomPresentations.runningGroups(dest,project.library).find(g=>g.header?.id===target.parentId);
+ if(level===2&&!group)throw Error('Choose a header in this presentation.');
+ const entryId=group?(group.children.at(-1)||group.header).id:AxiomPresentations.runningSectionEnd(dest,project.library,target.entryId);
  mutate(()=>{
-  const header={id:State.uid(),title,sectionHeader:true,slides:[]};
-  const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId:target.entryId});
+  const header={id:State.uid(),title,sectionHeader:true,...(level===2?{sectionLevel:2}:{}),slides:[]};
+  const attached=AxiomPresentations.attach(dest,header.id,State.uid,target.deckId,{entryId});
   project.library.push(header);selectedEntry=attached.id;page=0;view='service';
  });
 }
 async function addItem(title,slides,options={}){if(!Array.isArray(slides)||!slides.length||slides.length>500){notice('Choose content with 1 to 500 slides.');return null;}if(options.target){const dest=service();if(dest.id!==options.target.serviceId||dest.activeDeckId!==options.target.deckId||dest.archived)throw Error('The presentation changed. Open the destination and try again.');const anchor=options.target.entryId&&AxiomPresentations.entries(dest).find(e=>e.id===options.target.entryId);
  if(options.target.entryId&&!anchor)throw Error('The insertion point moved. Choose a new position.');
  if(project.library.length>=3000||dest.entries.length>=3000)throw Error('The presentation or content library is full.');
- const anchorItem=anchor&&project.library.find(i=>i.id===anchor.itemId);
  let result;mutate(()=>{
   const fresh={id:State.uid(),title,...(options.lyrics?{contentType:'lyrics'}:{}),slides:slides.map(s=>({...s,id:s.id||State.uid()}))};
-  if(anchorItem?.sectionHeader&&!anchorItem.slides.length){
-   const placed=AxiomDeskContent.insertSlides(project,dest.id,dest.activeDeckId,anchor.id,fresh.slides,State.uid);
-   if(options.lyrics&&!options.keepSongSource)project.library.push(fresh);
-   selectedEntry=placed.entryId;page=0;
-   result={itemId:item().id,entryId:placed.entryId};
-  }else{
-   const attached=AxiomPresentations.attach(dest,fresh.id,State.uid,dest.activeDeckId,{entryId:anchor?.id});
-   project.library.push(fresh);selectedEntry=attached.id;page=0;
-   result={itemId:fresh.id,entryId:attached.id};
-  }
+  // Keep the section heading separate from its named song, scripture or media item.
+  const attached=AxiomPresentations.attach(dest,fresh.id,State.uid,dest.activeDeckId,{entryId:anchor?.id});
+  project.library.push(fresh);selectedEntry=attached.id;page=0;
+  result={itemId:fresh.id,entryId:attached.id};
   view='service';
  });return result;}if(window.AxiomCreateContent&&!options.skipChoice)return AxiomCreateContent(title,slides,options);mutate(()=>{const i={id:State.uid(),title,slides:slides.map(s=>({...s,id:s.id||State.uid()}))};project.library.push(i);const e={id:State.uid(),itemId:i.id};if(view==='library'){notice('Added to your content library.');return;}e.deckId=service().activeDeckId;service().entries.push(e);selectedEntry=e.id;page=0;view='service';});}
 function openAsset(name){const dialog=$(name+'-dialog');if(!dialog.open)dialog.showModal();window.dispatchEvent(new CustomEvent('axiom-asset-open',{detail:name}));if(name==='bible')$('bible-query').focus();}
@@ -196,7 +192,7 @@ $('delete-service').onclick=()=>deleteLocalService(service().id);
 $('new-page').onclick=async()=>{const added=await addItem(State.nextName('New page',project.library.map(i=>i.title)),[State.newTextSlide()]);if(added?.entryId)window.AxiomPremium?.openEditor();else if(added?.itemId)window.AxiomPremium?.editContent(added.itemId);};$('add-slide').onclick=()=>{if(!item())return;mutate(()=>{item().slides.push(State.newSlide());page=item().slides.length-1;});};
 $('duplicate-slide').onclick=()=>{if(slide())mutate(()=>{item().slides.splice(page+1,0,{...clone(slide()),id:State.uid()});page++;});};$('delete-slide').onclick=()=>{if(!slide())return;mutate(()=>{AxiomCuration.deleteSlide(project,service().id,selectedEntry,slide().id,State.uid);});};
 for(const [id,delta]of [['slide-up',-1],['slide-down',1]])$(id).onclick=()=>{if(selectedPageIds().length>1)return shiftSelectedPages(delta);if(item()&&page+delta>=0&&page+delta<item().slides.length)mutate(()=>{State.move(item().slides,page,page+delta);page+=delta;});};
-$('duplicate-item').onclick=()=>{if(item()?.sectionHeader&&!item().slides.length)return run(()=>addNamedSection(item().title+' (copy)',editorInsertTarget()));if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
+$('duplicate-item').onclick=()=>{if(item()?.sectionHeader&&!item().slides.length)return run(()=>{const level=item().sectionLevel===2?2:1,target=editorInsertTarget();if(level===2)target.parentId=AxiomPresentations.runningGroups(service(),project.library).find(group=>group.children.some(entry=>entry.id===selectedEntry))?.header?.id;return addNamedSection(item().title+' (copy)',target,level);});if(item())addItem(item().title+' (copy)',item().slides.map(s=>({...clone(s),id:State.uid()})));};$('remove-item').onclick=()=>{if(selectedEntry)mutate(()=>{service().entries=service().entries.filter(e=>e.id!==selectedEntry);selectedEntry=null;page=0;});};
 $('new-lyrics').onclick=()=>$('lyrics-dialog').showModal();$('create-lyrics').onclick=async()=>{const texts=Model.lyricSlides($('lyrics-text').value);if(!texts.length)return notice('Enter some lyrics or text.');const added=await addItem($('lyrics-title').value.trim()||'Untitled song',texts.map((t,i)=>({...State.lyricSlide(t),title:'Page '+(i+1)})),{lyrics:true});if(added===null)return;$('lyrics-dialog').close();$('lyrics-title').value='';$('lyrics-text').value='';};
 function pick(accept,multiple=false){return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept=accept;input.multiple=multiple;input.onchange=()=>resolve([...input.files]);input.oncancel=()=>resolve([]);input.click();});}
 const readData=(file,type=MediaFiles.type(file))=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('Could not read '+file.name));r.readAsDataURL(type?file.slice(0,file.size,type):file);});
@@ -211,12 +207,20 @@ function drawTranslation(){
  const free=document.createElement('optgroup'),church=document.createElement('optgroup'),own=document.createElement('optgroup');free.label='Standalone · included';church.label='Church workspace · additional editions';own.label='Imported · on this device';
  for(const edition of AxiomBibles.editions){if(!imported.has(edition.id)&&!AxiomBibles.available(edition.id))continue;const option=new Option(edition.id+' · '+edition.name,edition.id);option.disabled=!imported.has(edition.id)&&!AxiomBibles.available(edition.id);(edition.shared?church:free).append(option);}
  for(const bible of imports){const key=bible.translation.toUpperCase();if(AxiomBibles.editions.some(e=>e.id===key)||[...own.children].some(o=>o.value===key))continue;own.append(new Option(bible.translation+' · Imported',key));}
- for(const id of ['NIV','NLT','TLB'])if(!imports.some(b=>b.translation.toUpperCase()===id))own.append(new Option(id+' · Connection or import needed',id));select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));select.value=previous;
+ if($('next-bible-panel')){
+  const compact=[...free.children,...church.children,...own.children];
+  for(const option of compact){option.label=option.value;option.title=option.textContent;}
+  select.replaceChildren(...compact);
+ }else{
+  for(const id of ['NIV','NLT','TLB'])if(!imports.some(b=>b.translation.toUpperCase()===id))own.append(new Option(id+' · Connection or import needed',id));
+  select.replaceChildren(free,...(church.children.length?[church]:[]),...(own.children.length?[own]:[]));
+ }
+ select.value=previous;
  if(!select.value||select.selectedOptions[0]?.disabled){select.value='KJV';found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;}
  const local=localBible(),version=select.value,edition=AxiomBibles.editions.find(e=>e.id===version);
  $('translation-status').textContent=local||edition?.offline?'Available offline':'Online lookup';
  $('bible-status').textContent=local?'Imported Bible · saved on this device':edition?.offline?'Included on this device. Search a passage or words from a verse.':version==='KJV'?'KJV needs internet or an authorized import. WEB is included offline.':version+' needs a licensed connection or an authorized Bible JSON import.';
- $('bible-hint').textContent=AxiomBibles.connected()?'8 offline editions included in your church workspace.':'Standalone includes KJV and offline WEB. Connect your church for 7 more offline editions.';
+ $('bible-hint').textContent='';
 }
 $('bible-version').onchange=()=>{bibleSearchRevision++;found=[];$('bible-results').replaceChildren();$('bible-attribution').textContent='';$('add-bible').disabled=true;$('search-bible').disabled=false;$('search-bible').textContent='Search';drawTranslation();};
 $('import-bible').onclick=()=>run(async()=>{const [f]=await pick('.json');if(!f)return;if(f.size>15e6)throw Error('Bible JSON must be below 15 MB');const data=Model.validateBible(JSON.parse(await f.text()));mutate(()=>{project.bibles=[...(project.bibles||[]).filter(b=>b.translation.toUpperCase()!==data.translation.toUpperCase()),data];project.bible=data;});$('bible-version').value=data.translation.toUpperCase();$('bible-version').onchange();notice('Translation saved for offline use.');});
@@ -234,7 +238,7 @@ $('search-bible').onclick=()=>run(async()=>{
   for(const [index,v]of found.entries()){const row=document.createElement('label');row.className='verse';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.index=index;const text=document.createElement('span');const ref=document.createElement('strong');ref.textContent=v.reference||`${v.book} ${v.chapter}:${v.verse}`;text.append(ref,document.createTextNode('  '+v.text));if(window.AxiomScriptureDesk&&$('next-bible-panel')){const result=document.createElement('div');result.className='sidebar-verse';const liveButton=document.createElement('button');liveButton.type='button';liveButton.textContent='Go Live';liveButton.ariaLabel='Go Live '+ref.textContent;liveButton.disabled=!foundCanPresent;liveButton.onclick=()=>AxiomScriptureDesk.presentVerse(index);row.append(check,text);result.append(row,liveButton);$('bible-results').append(result);}else{if(window.AxiomScriptureDesk){text.tabIndex=0;text.setAttribute('role','button');text.setAttribute('aria-label','Go Live '+ref.textContent);text.onclick=()=>AxiomScriptureDesk.presentVerse(index);text.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();AxiomScriptureDesk.presentVerse(index);}};}row.append(check,text);$('bible-results').append(row);}}
   $('add-bible').disabled=!found.length||!foundCanPresent;
   if(!found.length)notice('No matching passage. Try a full book name and reference.');
-  if(!foundCanPresent)$('bible-hint').textContent='Licensed search preview. Presentation and offline permissions must be configured before adding slides.';
+  if(!foundCanPresent)$('bible-hint').textContent='This translation is available for search only.';
   if(result.fumsToken)AxiomBibles.track(result.fumsToken);
  }finally{if(stamp===bibleSearchRevision){$('search-bible').disabled=false;$('search-bible').textContent='Search';}}
 });

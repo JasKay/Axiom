@@ -8,9 +8,9 @@
  function remember(){if(typeof project==='undefined'||!project)return;const s=service();if(!s.cloud)storage.set(lastKey('standalone'),s.id);else if(linked(s))storage.set(lastKey('connected'),s.id);}
  function notify(){context.mode=mode;document.body.dataset.proMode=mode;document.body.dataset.inboxMode=mode==='connected'?'connected':'standalone';storage.set('axiom-pro-mode',mode);const select=document.getElementById('pro-mode-select');if(select)select.value=mode;window.dispatchEvent(new CustomEvent('axiom-pro-mode-change',{detail:{mode,church:context.church,user:context.user?.id}}));if(typeof project!=='undefined'&&project)draw();}
  function selectSaved(value){if(typeof project==='undefined'||!project)return;const candidates=project.services.filter(s=>value==='standalone'?!s.cloud:linked(s));let target=candidates.find(s=>s.id===storage.get(lastKey(value)))||candidates.find(s=>!s.archived)||candidates[0];if(!target&&value==='standalone'){const local=State.create();mutate(()=>{project.library.push(...local.library);project.services.push(...local.services);});target=local.services[0];}if(target&&target.id!==project.activeServiceId)switchPresentation(target.id);}
- async function connect(churchId){
+ async function connect(churchId,{signInHost}={}){
   if(!navigator.onLine)throw Error('Connect to the internet to connect a church. Your local services are safe.');
-  const auth=await AxiomCloud.load(true);if(!auth.user){await AxiomCloud.signIn(false);return false;}
+  const auth=await AxiomCloud.load(true);if(!auth.user){await AxiomCloud.signIn(false,{host:signInHost});return false;}
   const overview=await AxiomCloud.request('overview'),membership=overview.churches.find(c=>c.audience==='pro'&&c.id===(churchId||context.church))||(!churchId?overview.churches.find(c=>c.audience==='pro'):null);
   if(!membership)throw Error('Join your church’s Tech team to use shared services.');
   await window.AxiomSaveForUpdate?.();remember();Object.assign(context,{church:membership.id,user:auth.user,role:membership.role,offline:false});
@@ -18,9 +18,9 @@
   document.getElementById('pro-church').textContent=membership.name;window.AxiomWorkspaceUI?.churches(overview.churches,membership.id);auth.mountUserButton(document.getElementById('pro-account'));
   mode='connected';notify();selectSaved(mode);return true;
  }
- async function setMode(value){
+ async function setMode(value,options){
   if(busy)return;busy=true;const select=document.getElementById('pro-mode-select');if(select)select.disabled=true;
-  try{await window.AxiomSaveForUpdate?.();remember();if(value==='connected'){if(context.church&&!navigator.onLine){context.offline=true;mode=value;notify();selectSaved(value);}else await connect();}else{mode='standalone';notify();selectSaved(mode);}}
+  try{await window.AxiomSaveForUpdate?.();remember();if(value==='connected'){if(context.church&&!navigator.onLine){context.offline=true;mode=value;notify();selectSaved(value);}else await connect(undefined,options);}else{mode='standalone';notify();selectSaved(mode);}}
   finally{busy=false;if(select){select.disabled=false;select.value=mode;}}
  }
  window.AxiomProMode={get mode(){return mode;},visible,setMode,connect};window.AxiomOnAuthenticated=async result=>{await connect(result?.churchId);return true;};

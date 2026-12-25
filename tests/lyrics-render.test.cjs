@@ -37,3 +37,20 @@ test('all lyric frames keep the authored lines and use contrast only while lyric
   }
  }finally{w.close();}
 });
+
+test('fit checks centred text that overflows left even when scroll width reports no overflow',()=>{
+ const {window:w}=new JSDOM('<div id="stage"><div class="slide-text" style="font-size:var(--desk-fit-font, 40px)" data-text-layout="lyrics"><span>Long centred line</span></div></div>',{runScripts:'outside-only'});
+ try{
+  w.requestAnimationFrame=()=>{};
+  w.eval(fs.readFileSync(require.resolve('../web/render.js'),'utf8'));
+  const stage=w.document.getElementById('stage'),el=stage.firstElementChild;
+  Object.defineProperties(stage,{clientWidth:{value:200},clientHeight:{value:112}});
+  Object.defineProperties(el,{clientWidth:{value:170},scrollWidth:{value:170},scrollHeight:{value:18}});
+  stage.getBoundingClientRect=()=>({left:0,right:200,top:0,bottom:112,width:200,height:112});
+  el.getBoundingClientRect=()=>({left:15,right:185,top:43,bottom:69,width:170,height:26});
+  w.getComputedStyle=()=>({fontSize:'40px'});
+  w.document.createRange=()=>({selectNodeContents(){},getClientRects(){const font=parseFloat(el.style.getPropertyValue('--desk-fit-font'))||40;return [{left:100-font*3,right:100+font*3,top:45,bottom:65,width:font*6,height:20}]}});
+  w.AxiomFitDeskText(stage);
+  assert.ok(parseFloat(el.style.getPropertyValue('--desk-fit-font'))<30);
+ }finally{w.close();}
+});

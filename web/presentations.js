@@ -13,6 +13,64 @@ function moveAt(service,id,target,before){
  service.entries.splice(service.entries.indexOf(anchor)+(before?0:1),0,source);
  return true;
 }
+// Explicit headers divide the presentation into contiguous groups. Existing cue IDs are unchanged.
+function runningGroups(service,library){
+ const items=new Map(library.map(item=>[item.id,item]));
+ const groups=[{header:null,children:[]}];
+ for(const row of entries(service)){
+  const item=items.get(row.itemId);
+  if(item?.sectionHeader===true&&item.sectionLevel!==2)groups.push({header:row,children:[]});
+  else groups.at(-1).children.push(row);
+ }
+ return groups;
+}
+function runningSectionEnd(service,library,id){
+ const group=runningGroups(service,library).find(({header,children})=>header?.id===id||children.some(row=>row.id===id));
+ return group?.header?(group.children.at(-1)||group.header).id:id;
+}
+function moveRunning(service,library,id,target,before){
+ if(!id||!target||id===target)return false;
+ const groups=runningGroups(service,library);
+ const source=groups.findIndex(({header,children})=>header?.id===id||children.some(row=>row.id===id));
+ const dest=groups.findIndex(({header,children})=>header?.id===target||children.some(row=>row.id===target));
+ if(source<0||dest<0)return false;
+ if(groups[source].header?.id!==id){
+  const items=new Map(library.map(item=>[item.id,item]));
+  const isSub=row=>items.get(row.itemId)?.sectionHeader===true&&items.get(row.itemId)?.sectionLevel===2;
+  const children=groups[source].children;
+  const from=children.findIndex(row=>row.id===id);
+  if(!isSub(children[from]))return typeof before==='boolean'?moveAt(service,id,target,before):move(service,id,target);
+  if(!groups[dest].header)return false;
+  const next=children.findIndex((row,i)=>i>from&&isSub(row));
+  const block=children.slice(from,next<0?children.length:next);
+  const blockIds=new Set(block.map(row=>row.id));
+  if(blockIds.has(target))return false;
+  const active=entries(service),movingDown=active.findIndex(row=>row.id===id)<active.findIndex(row=>row.id===target);
+  const destination=groups[dest],at=destination.children.findIndex(row=>row.id===target);
+  let reference=destination.header,insertBefore=false;
+  if(at>=0){
+   const prior=destination.children.slice(0,at+1).findLastIndex(isSub);
+   const following=prior<0?-1:destination.children.findIndex((row,i)=>i>prior&&isSub(row));
+   insertBefore=typeof before==='boolean'?before:!movingDown;
+   reference=prior<0?destination.children[at]:insertBefore?destination.children[prior]:destination.children[(following<0?destination.children.length:following)-1];
+  }
+  if(blockIds.has(reference.id))return false;
+  const rest=active.filter(row=>!blockIds.has(row.id)),position=rest.indexOf(reference)+(insertBefore?0:1);
+  rest.splice(position,0,...block);
+  let cursor=0;service.entries=service.entries.map(row=>row.deckId===service.activeDeckId?rest[cursor++]:row);
+  return true;
+ }
+ if(source===dest)return false;
+ // The first group contains any unsectioned material; a header must never absorb it.
+ if(dest===0)return false;
+ const reordered=[...groups],moved=reordered.splice(source,1)[0];
+ const at=typeof before==='boolean'?reordered.indexOf(groups[dest])+(before?0:1):dest;
+ if(at===source)return false;
+ reordered.splice(at,0,moved);
+ const rows=reordered.flatMap(({header,children})=>header?[header,...children]:children);
+ let cursor=0;service.entries=service.entries.map(row=>row.deckId===service.activeDeckId?rows[cursor++]:row);
+ return true;
+}
 function moveEntry(project,sourceId,entryId,targetId,deckId){const source=project.services.find(s=>s.id===sourceId),target=project.services.find(s=>s.id===targetId);if(!source||!target)throw Error('Choose an available service');ensure(source);ensure(target);const entry=source.entries.find(e=>e.id===entryId);if(!entry||!target.decks.some(d=>d.id===deckId))throw Error('Choose an available presentation');if(source===target&&entry.deckId===deckId)return entry;if(source!==target&&target.entries.length>=3000)throw Error('This service is full');source.entries=source.entries.filter(e=>e.id!==entryId);entry.deckId=deckId;target.entries.push(entry);return entry;}
 function moveDeck(project,sourceId,deckId,targetId,uid){const source=project.services.find(s=>s.id===sourceId),target=project.services.find(s=>s.id===targetId);if(!source||!target)throw Error('Choose an available service');ensure(source);ensure(target);const deck=source.decks.find(d=>d.id===deckId);if(!deck)throw Error('Presentation not found');if(source===target)return deck;const content=source.entries.filter(e=>e.deckId===deckId);if(target.decks.length>=50||target.entries.length+content.length>3000)throw Error('The destination service is full');if(target.decks.some(d=>d.id===deckId))throw Error('This presentation already exists in that service');source.decks=source.decks.filter(d=>d.id!==deckId);source.entries=source.entries.filter(e=>e.deckId!==deckId);if(!source.decks.length)source.decks.push({id:uid(),name:'Main presentation'});if(source.activeDeckId===deckId)source.activeDeckId=source.decks[0].id;target.decks.push(deck);target.entries.push(...content);target.activeDeckId=deck.id;return deck;}
 function duplicateDeck(project,serviceId,deckId,uid){const service=project.services.find(s=>s.id===serviceId);if(!service)throw Error('Service not found');ensure(service);const original=service.decks.find(d=>d.id===deckId);if(!original)throw Error('Presentation not found');const source=entries(service,deckId),itemIds=[...new Set(source.map(e=>e.itemId))];if(service.decks.length>=50||service.entries.length+source.length>3000||project.library.length+itemIds.length>3000)throw Error('There is not enough space to duplicate this presentation');const items=itemIds.map(id=>{const item=project.library.find(i=>i.id===id);if(!item)throw Error('Presentation content is missing');return item;});const names=new Set(service.decks.map(d=>d.name));let number=1,name;do{const suffix=number===1?' (copy)':' (copy '+number+')';name=original.name.slice(0,100-suffix.length)+suffix;number++;}while(names.has(name));const deck={id:uid(),name},copies=new Map(items.map(item=>{const copy=JSON.parse(JSON.stringify(item));copy.id=uid();copy.slides.forEach(slide=>slide.id=uid());return [item.id,copy];})),newEntries=source.map(entry=>({...entry,id:uid(),deckId:deck.id,itemId:copies.get(entry.itemId).id}));project.library.push(...copies.values());service.decks.push(deck);service.entries.push(...newEntries);service.activeDeckId=deck.id;return deck;}
@@ -53,5 +111,5 @@ function movePages(project,sourceId,fromDeckId,targetId,deckId,refs,uid){
   target.entries.push(...added);
   return added;
 }
-const api={ensure,entries,create,attach,move,moveAt,moveEntry,moveDeck,duplicateDeck,canMovePagesTo,movePages};if(typeof module==='object'&&module.exports)module.exports=api;else root.AxiomPresentations=api;
+const api={ensure,entries,create,attach,move,moveAt,runningGroups,runningSectionEnd,moveRunning,moveEntry,moveDeck,duplicateDeck,canMovePagesTo,movePages};if(typeof module==='object'&&module.exports)module.exports=api;else root.AxiomPresentations=api;
 })(typeof window==='undefined'?globalThis:window);

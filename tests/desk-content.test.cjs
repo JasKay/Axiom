@@ -31,3 +31,15 @@ test('named sections survive saves and do not contribute a playable blank slide'
  delete wrong.library.find(i=>i.id===h.id).sectionHeader;
  assert.throws(()=>State.validate(wrong),/Invalid library item/);
 });
+test('placing a saved asset on a named header creates its own cue and leaves the header empty',()=>{
+ const {p,s,from,source}=fixture(),snapshot=structuredClone(source);
+ const header={id:State.uid(),title:'Worship',sectionHeader:true,slides:[]};p.library.push(header);
+ const row=Decks.attach(s,header.id,State.uid,s.activeDeckId,{entryId:from.id});
+ const added=Content.insert(p,s.id,s.activeDeckId,source.id,row.id,State.uid);
+ const rows=Decks.entries(s);
+ assert.equal(rows[rows.indexOf(row)+1].id,added.entryId);
+ assert.notEqual(added.entryId,row.id);
+ assert.deepEqual(header.slides,[]);
+ assert.deepEqual(source,snapshot);
+ State.validate(p);
+});

@@ -104,7 +104,7 @@ async function outputCheck(app,page){
     await output.waitForFunction(text=>document.getElementById('screen')?.textContent.includes(text),first);
     // The currently implemented compact controls are keyboard-safe. Exercise the
     // actual rail when present, and retain the operator's B shortcut as a fallback.
-    const rightClose=page.locator('#next-right-toggle');
+    const rightClose=page.locator('#next-close-live, #next-close-slide, #next-close-timer, #next-close-production, #next-right-toggle').filter({visible:true}).first();
     if(await rightClose.isVisible())await rightClose.click();
     if(await page.locator('#next-rail-blackout').isVisible())await page.locator('#next-rail-blackout').click();
     else await page.keyboard.press('b');
@@ -112,7 +112,7 @@ async function outputCheck(app,page){
     if(await page.locator('#next-rail-blackout').isVisible())await page.locator('#next-rail-blackout').click();
     else await page.keyboard.press('b');
     await output.waitForFunction(text=>document.getElementById('screen')?.textContent.includes(text),first);
-    if(await rightClose.isVisible())await rightClose.click();
+    if(await page.locator('#next-live-tab').isVisible())await page.locator('#next-live-tab').click();
   }finally{await output.close();}
 }
 async function main(){

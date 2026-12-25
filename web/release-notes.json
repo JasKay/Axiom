@@ -1,8 +1,8 @@
 {
-  "version": "0.4.44",
+  "version": "0.4.47",
   "highlights": [
-    "A compact left panel for Running Order, Songs, Bible, Messages, Assets, Settings, and Add",
-    "One right-hand tool at a time and a clear Go Live action",
-    "More readable text and lyrics with clearer video playback controls"
+    "Collapsible Running Order with headings and subheadings",
+    "Cleaner text, song, and media preparation",
+    "Bible themes, standalone listening, and Christmas and section-title presets"
   ]
 }

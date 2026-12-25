@@ -1,9 +1,9 @@
-# Axiom Pro 0.4.45
+# Axiom Pro 0.4.47
 
-- Change properties, backgrounds or preset styles on one slide or several at once, without changing what's on air.
-- Keep lyric phrasing and capitalization, fit long lines more cleanly, and improve readability over bright backgrounds.
-- Add named headings without blank slides. Drop songs and assets at the precise insertion point.
-- See elapsed and remaining video time, drag to cue in Preview, and control playback separately in Live.
-- Keep long Scripture references clear of the passage text.
+- Organise Running Order with distinct Header and Sub-header rows and collapse sections when you don't need to see their cues.
+- Split text into slides at blank lines, keep one library entry per song, and add media from a cleaner drawer.
+- Add Bible editions through a compact Add Bible action. Use the listening control above Scripture search without connecting a church account. The first opt-in downloads a local speech model; the microphone audio stays on this device.
+- Pick from four Scripture themes for new passages, and apply Christmas backgrounds or decorative section-title Props in Assets.
+- Use a clearer Timer, consistent Settings controls, and centred audience actions.
 
-The regular Axiom app retains its name and existing workspace. Windows is available as an installer and portable ZIP; Mac has separate Apple Silicon and Intel DMGs.
+Mac installers are not Apple-notarized.

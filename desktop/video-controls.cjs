@@ -29,6 +29,9 @@ module.exports=async(app,p)=>{const popup=app.waitForEvent('window');await p.loc
  await Promise.all([[p,'#live-preview video'],[out,'#screen video']].map(([view,selector])=>view.waitForFunction(({selector,start})=>{
   const video=document.querySelector(selector);return video&&!video.paused&&video.currentTime>=start-.12;
  },{selector,start})));
+ // Earlier native feature tests leave the Slide inspector open. Program belongs
+ // to the separate Live panel, so open that panel via the operator rail.
+ if(!await p.locator('#next-live-panel').isVisible())await p.locator('#next-live-tab').click();
  const program=p.getByRole('group',{name:'Program video playback'});
  await program.waitFor();
  await p.waitForFunction(t=>document.querySelector('.program-video-transport progress')?.value>=t,start);
